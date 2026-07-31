@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgriConnect â€” Full Product & Technical Blueprint</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #15803d;
+            --primary-dark: #14532d;
+            --primary-light: #dcfce7;
+            --accent: #f97316;
+            --accent-light: #ffedd5;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --border: #e2e8f0;
+            --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
+            --radius: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            line-height: 1.65;
+            padding-bottom: 80px;
+        }
+
+        h1, h2, h3, h4, h5 {
+            font-family: 'Outfit', sans-serif;
+            color: var(--text-main);
+            line-height: 1.25;
+        }
+
+        .hero {
+            background: linear-gradient(135deg, var(--primary-dark) 0%, #166534 50%, #064e3b 100%);
+            color: white;
+            padding: 80px 24px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            border-bottom: 4px solid var(--accent);
+        }
+
+        .hero::after {
+            content: "";
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.08) 10%, transparent 40%);
+            pointer-events: none;
+        }
+
+        .hero-badge {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(8px);
+            padding: 6px 18px;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+
+        .hero h1 {
+            font-size: 3.2rem;
+            font-weight: 800;
+            color: white;
+            max-width: 900px;
+            margin: 0 auto 16px;
+        }
+
+        .hero p.tagline {
+            font-size: 1.35rem;
+            color: #bbf7d0;
+            max-width: 800px;
+            margin: 0 auto 32px;
+            font-weight: 400;
+        }
+
+        .print-btn-container {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 1000;
+        }
+
+        .btn-print {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            font-size: 1rem;
+            font-weight: 700;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 10px 25px -5px rgba(249, 115, 22, 0.5);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-print:hover {
+            background-color: #ea580c;
+            transform: translateY(-2px);
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: -40px auto 0;
+            padding: 0 24px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .section-card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 48px;
+            margin-bottom: 40px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 28px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid #f1f5f9;
+        }
+
+        .section-number {
+            background: var(--primary-light);
+            color: var(--primary);
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 800;
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            flex-shrink: 0;
+        }
+
+        .section-header h2 {
+            font-size: 1.85rem;
+            color: var(--text-main);
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 24px;
+            margin: 24px 0;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            margin: 24px 0;
+        }
+
+        .info-card {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            transition: all 0.2s ease;
+        }
+
+        .info-card:hover {
+            border-color: #cbd5e1;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+        }
+
+        .info-card h3 {
+            font-size: 1.25rem;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .cat-card-a { border-top: 5px solid #10b981; }
+        .cat-card-b { border-top: 5px solid #f59e0b; }
+        .cat-card-c { border-top: 5px solid #ef4444; }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .badge-green { background: #d1fae5; color: #065f46; }
+        .badge-yellow { background: #fef3c7; color: #92400e; }
+        .badge-red { background: #fee2e2; color: #991b1b; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 24px 0;
+            font-size: 0.95rem;
+        }
+
+        th, td {
+            padding: 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background-color: #f1f5f9;
+            font-weight: 700;
+            color: var(--text-main);
+            font-family: 'Outfit', sans-serif;
+        }
+
+        tr:hover {
+            background-color: #f8fafc;
+        }
+
+        .formula-box {
+            background: #0f172a;
+            color: #f8fafc;
+            padding: 24px;
+            border-radius: 12px;
+            font-family: monospace;
+            font-size: 1.05rem;
+            margin: 20px 0;
+            border-left: 5px solid var(--accent);
+            overflow-x: auto;
+        }
+
+        .highlight-box {
+            background: var(--primary-light);
+            border: 1px solid #86efac;
+            border-radius: 12px;
+            padding: 24px;
+            margin: 24px 0;
+            color: #14532d;
+        }
+
+        .highlight-box h4 {
+            color: #14532d;
+            margin-bottom: 8px;
+            font-size: 1.2rem;
+        }
+
+        .step-list {
+            list-style: none;
+            counter-reset: step-counter;
+        }
+
+        .step-item {
+            position: relative;
+            padding-left: 54px;
+            margin-bottom: 28px;
+        }
+
+        .step-item::before {
+            counter-increment: step-counter;
+            content: counter(step-counter);
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 36px;
+            height: 36px;
+            background: var(--primary);
+            color: white;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+
+        .step-item h3 {
+            font-size: 1.2rem;
+            margin-bottom: 6px;
+        }
+
+        .model-card {
+            background: #ffffff;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .model-card.recommended {
+            border-color: var(--primary);
+            background: #fcfdfc;
+            box-shadow: 0 10px 20px -5px rgba(21, 128, 61, 0.1);
+        }
+
+        .rec-tag {
+            position: absolute;
+            top: -12px;
+            right: 20px;
+            background: var(--primary);
+            color: white;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 3px 12px;
+            border-radius: 20px;
+            text-transform: uppercase;
+        }
+
+        .model-card ul {
+            padding-left: 20px;
+            margin-top: 12px;
+        }
+
+        .model-card li {
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        @media print {
+            body {
+                background: white;
+                color: black;
+                padding: 0;
+                font-size: 11pt;
+            }
+
+            .hero {
+                padding: 40px 20px;
+                background: #14532d !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .hero h1 { font-size: 24pt; }
+            .hero p.tagline { font-size: 14pt; }
+
+            .container {
+                max-width: 100%;
+                margin: 0;
+                padding: 20px;
+            }
+
+            .section-card {
+                box-shadow: none;
+                border: 1px solid #ccc;
+                padding: 24px;
+                margin-bottom: 24px;
+                page-break-inside: avoid;
+            }
+
+            .print-btn-container {
+                display: none;
+            }
+
+            .grid-2, .grid-3 {
+                grid-template-columns: 1fr;
+                gap: 16px;
+            }
+
+            .badge, .section-number, th, .cat-card-a, .cat-card-b, .cat-card-c, .formula-box, .highlight-box {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .grid-2, .grid-3 {
+                grid-template-columns: 1fr;
+            }
+            .hero h1 { font-size: 2.2rem; }
+            .section-card { padding: 24px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="print-btn-container">
+        <button class="btn-print" onclick="window.print()">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+            </svg>
+            Save as PDF / Print Blueprint
+        </button>
+    </div>
+
+    <header class="hero">
+        <span class="hero-badge">Confidential Product Architecture Document</span>
+        <h1>AgriConnect</h1>
+        <p class="tagline">Smart Farmer-to-Wholesaler Direct Marketplace with AI-Based Freshness Analysis & Logistics Management</p>
+        <p style="font-size: 0.95rem; color: #86efac;">"No Middlemen. No Unfair Cuts. From Farm Gate to Wholesaler Warehouse."</p>
+    </header>
+
+    <main class="container">
+        <section class="section-card">
+            <div class="section-header">
+                <div class="section-number">01</div>
+                <h2>The Systemic Market Problem & Our Direct Solution</h2>
+            </div>
+            <p>Today, millions of Indian farmers transport their freshly harvested produce to local <strong>Mandis (markets)</strong> under severe uncertainty. This traditional supply chain suffers from systemic exploitation, lack of transparency, and massive post-harvest wastage.</p>
+            
+            <div class="grid-2">
+                <div class="info-card" style="border-left: 4px solid #ef4444;">
+                    <h3 style="color: #991b1b;">âŒ The Traditional Mandi Bottlenecks</h3>
+                    <ul style="padding-left: 18px; color: var(--text-muted); font-size: 0.95rem;">
+                        <li><strong>Middleman Monopoly (Adatiyas):</strong> Commission agents set arbitrary prices. Farmers lose <strong>8% to 15%</strong> in commissions.</li>
+                        <li><strong>Zero Price Transparency:</strong> Farmers are blind to prices in adjacent districts or major consuming cities.</li>
+                        <li><strong>Transportation & Time Waste:</strong> Farmers bear 100% of the transport cost to the mandi just to wait in long queues with no guaranteed buyer.</li>
+                        <li><strong>High Spoilage Rates:</strong> Perishables rot at the mandi during delays, forcing farmers into distress sales at dirt-cheap prices.</li>
+                    </ul>
+                </div>
+
+                <div class="info-card" style="border-left: 4px solid var(--primary);">
+                    <h3 style="color: var(--primary-dark);">âœ… The AgriConnect Revolution</h3>
+                    <ul style="padding-left: 18px; color: var(--text-muted); font-size: 0.95rem;">
+                        <li><strong>Direct Farm-to-Wholesaler Bridge:</strong> Farmers list crops directly from mobile; wholesalers across India buy without intermediaries.</li>
+                        <li><strong>AI Price & Freshness Engine:</strong> Automated fair-price suggestions using live AGMARK/eNAM data + photo quality + harvest time decay.</li>
+                        <li><strong>Equal 50/50 Transport Cost Split:</strong> Logistics costs are split equally and deducted automatically from platform escrow.</li>
+                        <li><strong>Zero Cash Friction:</strong> Digital escrow holds payment until delivery confirmation, guaranteeing trust for strangers.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section class="section-card">
+            <div class="section-header">
+                <div class="section-number">02</div>
+                <h2>Three Smart Crop Categorization Sections</h2>
+            </div>
+            <p>AgriConnect categorizes every agricultural listing into three sections based on biological shelf-life. This categorization dictates our AI pricing rules, freshness decay calculations, and notification urgency.</p>
+
+            <div class="grid-3">
+                <div class="info-card cat-card-a">
+                    <span class="badge badge-green">Category A â€¢ 1 Year+ Shelf Life</span>
+                    <h3 style="margin-top: 12px;">Long-Life Crops</h3>
+                    <p style="font-size: 0.85rem; color: #64748b; margin-bottom: 12px;"><strong>Examples:</strong> Rice, Wheat, Dal (Pulses), Millets, Dry Spices, Grains.</p>
+                    <p style="font-size: 0.9rem; color: var(--text-muted);">These crops can be stored safely for over a year if kept dry. <strong>Zero urgency.</strong> The farmer can wait for optimal price peaks. Freshness score is based on grain purity, moisture, and packing condition.</p>
+                </div>
+
+                <div class="info-card cat-card-b">
+                    <span class="badge badge-yellow">Category B â€¢ 1â€“2 Months Shelf Life</span>
+                    <h3 style="margin-top: 12px;">Medium-Life Crops</h3>
+                    <p style="font-size: 0.85rem; color: #64748b; margin-bottom: 12px;"><strong>Examples:</strong> Onions, Potatoes, Garlic, Ginger, Turmeric.</p>
+                    <p style="font-size: 0.9rem; color: var(--text-muted);">Moderate urgency. The system tracks days since harvest. If unsold beyond designated thresholds (e.g., 25 days), the AI alerts the farmer to adjust pricing before sprouting or dehydration begins.</p>
+                </div>
+
+                <div class="info-card cat-card-c">
+                    <span class="badge badge-red">Category C â€¢ Within 48 Hours</span>
+                    <h3 style="margin-top: 12px;">Perishable Crops</h3>
+                    <p style="font-size: 0.85rem; color: #64748b; margin-bottom: 12px;"><strong>Examples:</strong> Tomatoes, Leafy Greens, Spinach, Fruits, Flowers, Fresh Herbs.</p>
+                    <p style="font-size: 0.9rem; color: var(--text-muted);"><strong>Highest urgency.</strong> Must reach the buyer within 24â€“48 hours. System gives maximum priority, instant push notifications to matching buyers within 150 km, and hourly freshness tracking.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="section-card">
+            <div class="section-header">
+                <div class="section-number">03</div>
+                <h2>Platform Roles & Dedicated User Panels</h2>
+            </div>
+            
+            <div class="grid-2">
+                <div class="info-card" style="background: #f0fdf4;">
+                    <h3 style="color: #166534;">ðŸ§‘â€ðŸŒ¾ Farmer Panel & Dashboard</h3>
+                    <ul style="padding-left: 18px; font-size: 0.95rem; color: #1e293b;">
+                        <li><strong>Instant Crop Upload:</strong> Multi-angle photos, variety, stock volume (kg/quintal), and exact harvest timestamp.</li>
+                        <li><strong>AI Price Suggestion Card:</strong> Recommends optimal selling rate combining live eNAM rates + photo quality.</li>
+                        <li><strong>Live Freshness Score Gauge:</strong> Real-time display (`0â€“100%`) with condition badges (`Optimal`, `Good`, `Moderate Risk`, `High Risk`, `Critical`).</li>
+                        <li><strong>Incoming Bid Audio Alerts:</strong> Phone rings and triggers an instant call-like notification when a wholesaler sends a buy request.</li>
+                        <li><strong>Private Chat & Bargaining:</strong> Negotiate price and quantity directly without exposing personal phone numbers prior to deal confirmation.</li>
+                    </ul>
+                </div>
+
+                <div class="info-card" style="background: #eff6ff;">
+                    <h3 style="color: #1e40af;">ðŸ¢ Wholesaler Panel & Dashboard</h3>
+                    <ul style="padding-left: 18px; font-size: 0.95rem; color: #1e293b;">
+                        <li><strong>Verified Business Profile:</strong> Legal business identity, address/city, GST/Trade ID, working hours, and frequently bought crops.</li>
+                        <li><strong>Three Category Navigation Tabs:</strong> Dedicated tabs for Long-Life (`Tab A`), Medium-Life (`Tab B`), and Perishables (`Tab C`).</li>
+                        <li><strong>Smart Search & Multi-Filters:</strong> Filter by nearest distance (`<50km`), high/medium quality grade, freshness threshold (`>70%`), and price range.</li>
+                        <li><strong>AI Purchase Recommendations:</strong> Personalized feed suggesting listings matching their historical buy velocity and crop preferences.</li>
+                        <li><strong>Full Detail Inspection Card:</strong> Deep-dive inspection of freshness breakdown, exact harvest time, and instant "Buy / Make Offer" initiation.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section class="section-card">
+            <div class="section-header">
+                <div class="section-number">04</div>
+                <h2>Step-by-Step Operational Workflow</h2>
+            </div>
+
+            <h3 style="margin-bottom: 20px; color: var(--primary-dark);">End-to-End Deal Progression (From Field to Warehouse)</h3>
+            <ol class="step-list">
+                <li class="step-item">
+                    <h3>1. Crop Harvest & Instant Listing</h3>
+                    <p style="color: var(--text-muted);">The farmer harvests the crop, opens the AgriConnect app, selects the Category (A, B, or C), and uploads clear photos from multiple angles. They enter the exact date and time of harvesting and stock quantity. GPS auto-detects farm coordinates.</p>
+                </li>
+                <li class="step-item">
+                    <h3>2. Automatic AI Price Suggestion & Freshness Scoring</h3>
+                    <p style="color: var(--text-muted);">The backend instantly fetches live national wholesale rates (eNAM/AGMARK). Combining the market rate with computer vision photo analysis and harvest timestamp, the system computes the <strong>Freshness Score (0â€“100%)</strong> and suggests a fair market price. The farmer accepts or adjusts their asking price.</p>
+                </li>
+                <li class="step-item">
+                    <h3>3. Wholesaler Discovery & Smart Alerting</h3>
+                    <p style="color: var(--text-muted);">Matching wholesalers searching via category tabs or AI recommendation feeds discover the crop. If it's a Category C perishable, nearby wholesalers receive an instant push notification.</p>
+                </li>
+                <li class="step-item">
+                    <h3>4. Buy Request & Farmer Call Notification</h3>
+                    <p style="color: var(--text-muted);">The wholesaler taps "Send Buy Request". The farmer's phone emits an incoming audio ring/alert. The farmer opens the request to inspect the wholesaler's verified identity, rating, distance, requested volume, and offer price.</p>
+                </li>
+                <li class="step-item">
+                    <h3>5. Private Chat & Negotiation</h3>
+                    <p style="color: var(--text-muted);">Both parties enter a secure, built-in private chat to finalize price, volume, and pickup schedule. Contact phone numbers remain masked until both sides explicitly confirm the deal on the platform.</p>
+                </li>
+                <li class="step-item">
+                    <h3>6. Transport Route & Upfront Escrow Payment</h3>
+                    <p style="color: var(--text-muted);">The transport route is selected, showing the exact 50/50 cost split. The wholesaler deposits the total crop value plus 100% of the transport charge into the platform's digital escrow. Contact numbers unlock.</p>
+                </li>
+                <li class="step-item">
+                    <h3>7. Live Tracking & Escrow Payout Settlement</h3>
+                    <p style="color: var(--text-muted);">The shipment is tracked live on a GPS map. Upon arrival and inspection at the warehouse, the wholesaler confirms receipt. The platform releases the payout to the farmer instantlyâ€”automatically deducting the farmer's 50% transport share and a nominal 2% service fee.</p>
+                </li>
+            </ol>
+        </section>
+
+        <section class="section-card">
+            <div class="section-header">
+                <div class="section-number">05</div>
+                <h2>The Core Transport Problem & Logistics Models</h2>
+            </div>
+            <p style="margin-bottom: 24px;">Farmers and wholesalers are often <strong>50 km to 300 km apart</strong>. Coordinating reliable vehicles, ensuring driver accountability, and preventing transit spoilage are critical hurdles. AgriConnect resolves this by supporting three distinct logistics models depending on regional infrastructure and scalability requirements:</p>
+
+            <div class="grid-3">
+                <div class="model-card">
+                    <div>
+                        <span class="badge badge-green" style="margin-bottom: 12px;">Model 1 â€¢ Cities & Highways</span>
+                        <h3>Third-Party Logistics APIs</h3>
+                        <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 8px;">Direct API integration with established aggregators like <strong>Porter, Shiprocket, WheelsEye, and local truck networks</strong>.</p>
+                        <ul>
+                            <li><strong>Pros:</strong> Zero vehicle CAPEX needed; trusted nationwide across highways; automated GPS tracking built into their driver apps.</li>
+                            <li><strong>Cons:</strong> Limited reach into deep rural interior roads; cold-chain vehicles are scarce/expensive.</li>
+                        </ul>
+                    </div>
+                    <div style="margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 0.85rem; font-weight: 600; color: #166534;">
+                        ðŸŽ¯ Role: Recommended for Urban/Highway Corridors
+                    </div>
+                </div>
+
+                <div class="model-card recommended">
+                    <span class="rec-tag">Recommended for Rural MVP</span>
+                    <div>
+                        <span class="badge badge-yellow" style="margin-bottom: 12px;">Model 2 â€¢ Village Level</span>
+                        <h3>Farmer Lists Local Transport</h3>
+                        <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 8px;">Farmers manually add details of trusted village tempo (Tata Ace/Bolero) or tractor drivers they know personally: <strong>Name, Vehicle Type, Contact & Rate per km</strong>.</p>
+                        <ul>
+                            <li><strong>Pros:</strong> Works flawlessly in remote villages with zero app-based logistics; leverages high existing local trust; zero technical barrier for rural drivers during MVP.</li>
+                            <li><strong>Cons:</strong> Lacks automated live GPS tracking (relies on SMS/phone updates); manual driver coordination.</li>
+                        </ul>
+                    </div>
+                    <div style="margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 0.85rem; font-weight: 600; color: #d97706;">
+                        ðŸš€ Role: Primary Engine for Village Pickups (Phase 1)
+                    </div>
+                </div>
+
+                <div class="model-card">
+                    <div>
+                        <span class="badge badge-red" style="margin-bottom: 12px;">Model 3 â€¢ Future Vision</span>
+                        <h3>Dedicated Transporter Fleet</h3>
+                        <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 8px;">A 3rd dedicated role â€” <strong>The Transporter</strong> â€” joins the app. Fleet owners register vehicles, operating radius, and rates, accepting trip requests like Uber for freight.</p>
+                        <ul>
+                            <li><strong>Pros:</strong> Total end-to-end platform control; automated GPS tracking; built-in transit damage dispute resolution; creates rural jobs.</li>
+                            <li><strong>Cons:</strong> Requires time and capital to achieve supply/demand network density across districts.</li>
+                        </ul>
+                    </div>
+                    <div style="margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 0.85rem; font-weight: 600; color: #991b1b;">
+                        ðŸŒ± Role: Phase 2 Long-Term Expansion
+                    </div>
+                </div>
+            </div>
+
+            <div class="highlight-box">
+                <h4>Strategic Logistics Recommendation</h4>
+                <p>Start immediately with <strong>Model 2 (Farmer-Listed Local Transport)</strong> for deep rural village pickups combined with <strong>Model 1 (Porter/Shiprocket APIs)</strong> for urban and highway routes. This hybrid approach guarantees 100% service fulfillment from Day 1 without waiting to build a dedicated fleet. In Phase 2, transition proven Model 2 village drivers onto the standalone <strong>Model 3 Transporter App</strong> for automated GPS tracking.</p>
+            </div>
+        </section>
+
+        <section class="section-card">
+            <div class="section-header">
+                <div class="section-number">06</div>
+                <h2>The 50/50 Equal Cost Split & Upfront Cash Resolution</h2>
+            </div>
+            <p>AgriConnect mandates that transport costs are divided <strong>50% / 50% between the farmer and the wholesaler</strong>. This ensures fair risk-sharing. However, a major operational challenge exists: <em>Who pays the truck driver upfront when they arrive at the farm gate?</em> Smallholder farmers rarely have liquid physical cash (`â‚¹3,000â€“â‚¹10,000`) in hand to pay upfront.</p>
+
+            <h3 style="margin: 24px 0 12px; color: var(--primary-dark);">How Our Smart Digital Escrow Accounting Solves This:</h3>
+            
+            <div class="info-card" style="background: #1e293b; color: white;">
+                <div style="font-family: monospace; font-size: 0.95rem; line-height: 1.8;">
+                    <span style="color: #38bdf8;">[Step 1: Deal Agreed]</span> Total Transport Cost calculated = <strong style="color: #4ade80;">â‚¹6,000</strong> (Farmer Share: â‚¹3,000 | Wholesaler Share: â‚¹3,000)<br><br>
+                    <span style="color: #38bdf8;">[Step 2: Upfront Deposit]</span> Wholesaler deposits into Escrow: <br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;Crop Value (`â‚¹1,00,000`) + 100% Transport (`â‚¹6,000`) = <strong style="color: #facc15;">Total Deposit: â‚¹1,06,000</strong><br><br>
+                    <span style="color: #38bdf8;">[Step 3: Driver Dispatch]</span> Platform / Wholesaler pays the Transport Driver <strong style="color: #4ade80;">â‚¹6,000 upfront</strong> (or 50% advance/50% arrival). Driver is satisfied and loads produce.<br><br>
+                    <span style="color: #38bdf8;">[Step 4: Automated Escrow Payout]</span> Crop delivered safely. Platform settles farmer payout:<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;Gross Crop Value: <strong style="color: #4ade80;">â‚¹1,00,000</strong><br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;Minus Farmer's 50% Transport Share: <strong style="color: #f87171;">-â‚¹3,000</strong><br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;Minus Platform Service Fee (2.0%): <strong style="color: #f87171;">-â‚¹2,000</strong><br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;================================================<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;<strong>Net Payout Transferred Directly to Farmer Bank/UPI: <span style="color: #4ade80; font-size: 1.1rem;">â‚¹95,000</span></strong>
+                </div>
+            </div>
+            <p style="margin-top: 16px; font-size: 0.95rem; color: var(--text-muted);"><strong>The Result:</strong> The farmer effectively pays their exact 50% share (`â‚¹3,000`) automatically out of their gross sales proceeds without ever needing a single rupee of upfront physical cash in hand!</p>
+        </section>
+
+        <section class="section-card">
+            <div class="section-header">
+                <div class="section-number">07</div>
+                <h2>AI Freshness & Spoilage Degradation Engine</h2>
+            </div>
+            <p>To eliminate subjective disputes regarding crop quality, AgriConnect employs an algorithmic freshness engine that continuously computes a <strong>0â€“100% Freshness Score</strong> for active listings.</p>
+
+            <div class="formula-box">
+                F(t) = Fâ‚€ Ã— e^-( Î» Ã— [ T_env / T_opt ] Ã— Î”t )
+                <br><br>
+                Where:<br>
+                â€¢ F(t) &nbsp;&nbsp;= Current Freshness Score (%) at time t<br>
+                â€¢ Fâ‚€ &nbsp;&nbsp;&nbsp;&nbsp;= Initial Visual Quality Score from on-device AI photo grading at upload (0-100%)<br>
+                â€¢ Î» &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= Biological spoilage decay rate (e.g., Leafy Greens â‰ˆ 0.040, Tomatoes â‰ˆ 0.018)<br>
+                â€¢ T_env &nbsp;= Ambient weather/transit temperature (fetched via OpenWeather API)<br>
+                â€¢ T_opt &nbsp;= Optimal baseline storage temperature for the specific crop variety<br>
+                â€¢ Î”t &nbsp;&nbsp;&nbsp;&nbsp;= Elapsed hours since the exact Harvest Date & Time
+            </div>
+
+            <h3 style="margin: 20px 0 12px;">Condition Threshold Badges & Action Flags:</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Freshness Score</th>
+                        <th>Condition Badge</th>
+                        <th>Platform Behavior & Automatic Urgency Rules</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>90% â€“ 100%</strong></td>
+                        <td><span class="badge badge-green">ðŸŸ¢ Optimal</span></td>
+                        <td>Harvested within past 6 hours. Pristine quality. Eligible for premium pricing recommendations.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>70% â€“ 89%</strong></td>
+                        <td><span class="badge badge-yellow">ðŸŸ¡ Good</span></td>
+                        <td>Standard commercial grade. Ideal for immediate warehouse stocking and inter-district transport.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>50% â€“ 69%</strong></td>
+                        <td><span class="badge badge-yellow" style="background: #fed7aa; color: #9a3412;">ðŸŸ  Moderate Risk</span></td>
+                        <td>Requires dispatch within 12 hours. AI prompts farmer to offer a <strong>5â€“10% price discount</strong> to clear stock immediately.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>30% â€“ 49%</strong></td>
+                        <td><span class="badge badge-red">ðŸ”´ High Risk</span></td>
+                        <td>Highly vulnerable during transit. Restricted to local buyers (`<50km`) or food processing factories (puree/sauce).</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Below 30%</strong></td>
+                        <td><span class="badge badge-red" style="background: #7f1d1d; color: white;">ðŸŸ¤ Critical</span></td>
+                        <td>Flagged for urgent local liquidation or immediate transfer to nearby solar/electric cold storage.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="section-card">
+            <div class="section-header">
+                <div class="section-number">08</div>
+                <h2>Payment Security & Unit Economics Comparison</h2>
+            </div>
+            <p>By replacing the traditional Mandi Adatiya system with a transparent digital escrow and a nominal <strong>2.0% platform fee</strong>, AgriConnect dramatically boosts farmer profitability while offering competitive pricing to wholesalers.</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Transaction Component</th>
+                        <th>Traditional Mandi System</th>
+                        <th>AgriConnect Marketplace</th>
+                        <th>Net Financial Impact</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Gross Crop Sale Value</strong></td>
+                        <td>â‚¹1,00,000</td>
+                        <td>â‚¹1,00,000</td>
+                        <td>Transparent national rate</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Middleman Commission</strong></td>
+                        <td style="color: #dc2626;">â‚¹10,000 to â‚¹15,000 (10â€“15%)</td>
+                        <td style="color: #16a34a;">â‚¹0 (Zero Middlemen)</td>
+                        <td><strong>+â‚¹10,000 to +â‚¹15,000 Saved</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Platform Service Fee</strong></td>
+                        <td>â‚¹0</td>
+                        <td>â‚¹2,000 (2.0%)</td>
+                        <td>Nominal technology cost</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Transportation Burden</strong></td>
+                        <td style="color: #dc2626;">â‚¹6,000 (100% borne by farmer)</td>
+                        <td style="color: #16a34a;">â‚¹3,000 (50% split with buyer)</td>
+                        <td><strong>+â‚¹3,000 Saved</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Mandi Weighing / Unloading Fees</strong></td>
+                        <td style="color: #dc2626;">â‚¹1,500 to â‚¹2,500</td>
+                        <td style="color: #16a34a;">â‚¹0 (Direct weighing/listing)</td>
+                        <td><strong>+â‚¹2,000 Saved</strong></td>
+                    </tr>
+                    <tr style="background: #f0fdf4; font-size: 1.05rem;">
+                        <td><strong>Net Earnings Received by Farmer</strong></td>
+                        <td><strong>â‚¹81,000 to â‚¹82,500</strong></td>
+                        <td style="color: #15803d;"><strong>â‚¹95,000</strong></td>
+                        <td style="color: #15803d;"><strong>+â‚¹12,500 to +â‚¹14,000 Higher Profit (+16% Income Boost!)</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="section-card">
+            <div class="section-header">
+                <div class="section-number">09</div>
+                <h2>Recommended Technology Stack</h2>
+            </div>
+            
+            <div class="grid-2">
+                <div class="info-card">
+                    <h3>ðŸ“± Frontend & Mobile Apps</h3>
+                    <p><strong>React Native (TypeScript)</strong> or <strong>Flutter</strong>.</p>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 6px;">Provides a unified cross-platform codebase for Android and iOS. Highly optimized to perform smoothly on budget Android smartphones ($100-$150 range) widely used across rural India.</p>
+                </div>
+
+                <div class="info-card">
+                    <h3>âš¡ Backend & Microservices</h3>
+                    <p><strong>Python (FastAPI)</strong> + <strong>Node.js</strong>.</p>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 6px;">FastAPI handles high-speed mathematical computations, freshness decay calculations, and AI inference requests. Node.js manages low-latency real-time chat and push notification routing.</p>
+                </div>
+
+                <div class="info-card">
+                    <h3>ðŸ—„ï¸ Database & Caching</h3>
+                    <p><strong>PostgreSQL</strong> + <strong>Redis</strong>.</p>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 6px;">PostgreSQL guarantees ACID compliance for financial escrow and order ledgers. Redis caches geolocation queries, active listings, and real-time chat pub/sub channels.</p>
+                </div>
+
+                <div class="info-card">
+                    <h3>ðŸ¤– AI & Computer Vision</h3>
+                    <p><strong>TensorFlow Lite / YOLOv8 (Fine-Tuned)</strong>.</p>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 6px;">Edge-compatible models that analyze uploaded crop photos directly on the mobile device or via cloud API to determine grade (A/B/C), surface bruising, and ripeness stage.</p>
+                </div>
+
+                <div class="info-card">
+                    <h3>ðŸŒ APIs & Data Integrations</h3>
+                    <p><strong>AGMARK / eNAM API + OpenWeatherMap</strong>.</p>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 6px;">Live daily synchronization with Government of India mandi price bulletins. OpenWeatherMap supplies real-time transit temperatures to power the freshness decay formula.</p>
+                </div>
+
+                <div class="info-card">
+                    <h3>ðŸ’³ Payments & Escrow Gateway</h3>
+                    <p><strong>Razorpay Route / Cashfree / NPCI UPI</strong>.</p>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 6px;">Provides automated split payments, secure escrow account holding, and instant 24/7 IMPS/NEFT transfers directly into farmer bank accounts or UPI VPA upon delivery confirmation.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

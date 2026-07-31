@@ -1,0 +1,163 @@
+\documentclass[11pt,a4paper,twocolumn]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{cite}
+\usepackage{booktabs}
+\usepackage{geometry}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{multirow}
+\geometry{a4paper, margin=1in}
+
+\title{\textbf{AgriConnect: A Direct Farm-to-Wholesaler Marketplace and AI Spoilage Engine}}
+\author{
+    Vishwaraj, Vinit \\
+    \textit{Department of Computer Engineering} \\
+    \textit{JSPM’s Rajarshi Shahu College of Engineering (RSCOE)} \\
+    \textit{Tathawade, Pune, Maharashtra, India}
+}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+In traditional agricultural supply chains, smallholder farmers are forced to sell through intermediaries (``Adatiyas'') who charge commissions of 6--12\%, manipulate spot rates, and impose logistics barriers, while 25--35\% of perishable produce spoils in transit because spoilage rates are largely ignored by existing platforms. This survey paper presents the research foundations for \textbf{AgriConnect} --- a Direct Farm-to-Wholesaler Marketplace and AI Spoilage Engine designed to eliminate middlemen and connect farmers directly with city wholesalers. The paper reviews recent literature underpinning: (i) a three-tier spoilage categorization scheme (Category A: 1 year+ shelf life; Category B: 1--2 months; Category C: under 48 hours); (ii) simulated YOLOv8 and OpenCV-based computer-vision photo grading that establishes an Initial Visual Purity Grade ($F_0$) through a three-step neural check; (iii) a biological-kinetics spoilage engine governed by $F(t) = F_0 e^{-\lambda t}$; (iv) a 50/50 logistics-and-escrow cost-splitting mechanism with 100\% upfront driver payment; and (v) a purely software-driven AI Geo-Distance Recommendation Engine that compares Required Transit Time against AI-Predicted Shelf Life to automatically hide at-risk inventory. The resulting architecture is benchmarked against existing farmer-marketplace platforms and prototypes.
+\end{abstract}
+
+\textbf{Keywords:} Agricultural Supply Chain; Direct Farm-to-Wholesaler Marketplace; Spoilage Prediction; Computer Vision Grading; YOLOv8; Biological Kinetics Model; Digital Escrow; Geo-Distance Routing; Perishable Logistics; AgriTech.
+
+\section{Introduction}
+Agriculture contributes approximately 18\% to India's GDP and provides livelihood to over 58\% of the rural workforce \cite{ref2}. Despite this prominence, the sector suffers from chronic inefficiencies in the post-harvest supply chain. In traditional agricultural supply chains, smallholder farmers are forced to sell through intermediaries (Adatiyas) who charge commissions of 6--12\%, manipulate spot rates at the mandi gate, and impose logistics barriers that isolate villages from city markets \cite{ref14}.
+
+Post-harvest losses in India are estimated at 15.9\% for fruits and 6.8\% for vegetables \cite{ref1}, and industry estimates place spoilage during transit specifically at 25--35\% for perishable produce. The root causes are multi-dimensional:
+\begin{itemize}
+    \item \textbf{Information asymmetry:} Farmers lack real-time price intelligence; wholesalers cannot assess freshness remotely.
+    \item \textbf{Logistics opacity:} Transport matching is performed through informal networks.
+    \item \textbf{Temporal mismatch:} Perishable goods wait for transport beyond their shelf life.
+    \item \textbf{Trust deficit:} No verifiable digital reputation exists, and freight costs are rarely split fairly.
+\end{itemize}
+
+Recent prototypes attempt to address this disintermediation \cite{ref6, ref8, ref15, ref19, ref22, ref26}, but none combine a mathematically grounded spoilage engine with logistics orchestration that automatically rejects transit routes a crop cannot survive. This paper surveys the theoretical foundations necessary to build AgriConnect.
+
+\section{Related Work}
+
+\subsection{Digital Agricultural Marketplaces}
+Private B2B players like Ninjacart \cite{ref3} link farmers to retail chains. However, route efficiency degrades for sub-20 km intra-district routes, motivating our AI geo-distance recommendation engine.
+
+\subsection{Recent Direct-Market-Access Prototypes}
+Recent prototypes remove intermediaries but lack spoilage or logistics layers. Chauhan et al. \cite{ref15} propose a direct-to-consumer mobile marketplace. Vyas et al. \cite{ref26} extend this with AI pricing. Kadam et al. \cite{ref22} pursue blockchain contract-farming. Yemul et al. \cite{ref19} describe Crop2Cart using geofencing. FarmKart \cite{ref8} and Agriconnect by Devika et al. \cite{ref6} propose mobile trade solutions but are differentiated chiefly by our biological-kinetics spoilage engine and transit-survivability routing.
+
+\subsection{Cold-Chain and Spoilage Kinetics}
+Ndraha et al. \cite{ref4} review Time-Temperature Integrator (TTI) models based on the Arrhenius equation. Tijskens and Polderdijk \cite{ref5} formalized this into a product-shelf-life prediction model ($F(t) = F_0 e^{-\lambda t}$). AI-driven shelf-life predictions \cite{ref10} and IoT-measured environmental data \cite{ref20} provide a basis for the discrete re-estimation approach used in AgriConnect.
+
+\subsection{Route Optimization for Perishable Logistics}
+Zhu et al. \cite{ref17} formulate a freshness-keeping-cost-aware routing problem. Chen et al. \cite{ref18} propose improved ant-colony algorithms for fresh-food transportation. Seth et al. \cite{ref7} adapt optimization accounting for delay-induced temperature changes.
+
+\section{AI Computer Vision Photo Grading}
+When a farmer uploads a photo, AgriConnect runs a three-step neural check to establish the Initial Visual Purity Grade ($F_0$):
+\begin{enumerate}
+    \item \textbf{Segmentation:} A YOLOv8 model isolates the crop \cite{ref27}.
+    \item \textbf{Colour Histogram Analysis:} OpenCV assesses ripeness.
+    \item \textbf{CNN Defect Check:} A PyTorch CNN scans for anomalies \cite{ref23}.
+\end{enumerate}
+This aligns with systematic reviews of deep-learning crop grading \cite{ref28}.
+
+\section{Biological Kinetics Spoilage Engine}
+
+\subsection{Theoretical Foundation}
+Following Tijskens and Polderdijk \cite{ref5}, the spoilage state $F(t)$ is:
+\begin{equation}
+F(t) = F_0 \cdot e^{-\lambda t} \label{eq:spoilage}
+\end{equation}
+where $F_0$ is the Initial Visual Purity Grade, $t$ is elapsed time, and $\lambda$ is a temperature-dependent Arrhenius term \cite{ref4}:
+\begin{equation}
+\lambda(T) = A \cdot e^{-E_a / (R \cdot T)} \label{eq:lambda}
+\end{equation}
+
+\subsection{Discrete Re-Estimation}
+Temperature $T$ is sourced from weather APIs hourly, and spoilage is recomputed:
+\begin{equation}
+F(t + \Delta t) \approx F(t) \cdot e^{-\lambda(T_t) \cdot \Delta t} \label{eq:reest}
+\end{equation}
+This approximation is consistent with IoT-measured models \cite{ref11, ref20}.
+
+\section{Three-Tier Spoilage Categorization}
+Following postharvest-loss literature \cite{ref16}:
+\begin{itemize}
+    \item \textbf{Category A (> 1 year):} Rice, wheat. $\lambda$ is negligible.
+    \item \textbf{Category B (1--2 months):} Onions, potatoes. Conditional monitoring.
+    \item \textbf{Category C (< 48 hours):} Tomatoes. Continuous spoilage countdown.
+\end{itemize}
+
+\section{AI Geo-Distance Recommendation Engine and Escrow}
+
+\subsection{Distance Computation}
+Geodesic distance $d$ uses the Haversine formula:
+\begin{equation}
+d = 2R \arcsin\left(\sqrt{\sin^2\frac{\Delta\phi}{2} + \cos\phi_1\cos\phi_2\sin^2\frac{\Delta\lambda}{2}}\right) \label{eq:haversine}
+\end{equation}
+
+\subsection{Transit-Survivability Check}
+Required Transit Time $t_{req}$ is:
+\begin{equation}
+t_{req} = \frac{d}{v_{avg}} \label{eq:treq}
+\end{equation}
+Maximum permissible transit time (shelf-life budget) is:
+\begin{equation}
+t_{max} = \frac{-\ln(\hat{F}_{min}/F_0)}{\lambda(T_{route})} \label{eq:tmax}
+\end{equation}
+A route is \textbf{Approved} if $t_{req} < t_{max}$ and \textbf{Rejected} otherwise.
+
+\subsection{50/50 Logistics and Escrow Splitting}
+AgriConnect enforces a \textbf{50/50 logistics cost split} through a digital escrow system, advancing 100\% of the freight fee upfront to the driver, resolving farmer liquidity barriers.
+
+\section{System Architecture}
+\begin{itemize}
+    \item \textbf{Farmer Panel:} Inventory dashboard, AI photo grading, Government Schemes Wizard.
+    \item \textbf{Wholesaler Market:} Escrow Calculator, AI Recommendation Engine filtering inventory.
+    \item \textbf{Logistics Hub:} Dashboard of Required Transit Time vs Predicted Shelf Life Total Budget.
+\end{itemize}
+
+\section{Comparative Analysis of Existing Systems}
+AgriConnect differs from recent prototypes by offering (1) Transit-survivability routing and (2) Fair, upfront-funded logistics escrow. Existing systems typically stop at listing functionalities \cite{ref15, ref22, ref26}.
+
+\section{Conclusion}
+This survey establishes the research foundations for AgriConnect. It contributes a computer-vision grading pipeline, a biological-kinetics spoilage engine, a three-tier spoilage categorization, a transit-survivability algorithm, and a comparative evaluation against existing prototypes.
+
+\section*{References}
+\begin{thebibliography}{99}
+
+\bibitem{ref1} ICAR, \textit{Post-Harvest Losses and Waste in India}, 2020.
+\bibitem{ref2} MoSPI, \textit{National Accounts Statistics 2023}, 2023.
+\bibitem{ref3} Ninjacart Tech, \textit{Platform Operations Report}, 2022.
+\bibitem{ref4} Ndraha et al., ``Time-temperature abuse in the food cold chain,'' \textit{Food Control}, 2018.
+\bibitem{ref5} Tijskens and Polderdijk, ``A generic model for keeping quality of vegetable produce,'' \textit{Agri. Systems}, 1996.
+\bibitem{ref6} Devika P. et al., ``Agriconnect: A Mobile Solution,'' Nandha Engineering College, India.
+\bibitem{ref7} Seth et al., ``IoT-based Fresh Produce Supply Chain,'' \textit{arXiv:2511.05920}, 2025.
+\bibitem{ref8} Senthil Kumar et al., ``FarmKart,'' 2026.
+\bibitem{ref9} Fu and Sun, ``Advancing Fruit Quality Monitoring,'' \textit{Food Eng. Reviews}, 2026.
+\bibitem{ref10} Rashvand et al., ``Artificial intelligence for prediction of shelf-life,'' \textit{Trends in Food Sci \& Tech}, 2025.
+\bibitem{ref11} Duan et al., ``Data-driven virtual sensor systems,'' \textit{Journal of Stored Products Research}, 2026.
+\bibitem{ref14} Gandhi and Namboodiri, ``Fruit and Vegetable Marketing Efficiency,'' IIMA, 2002.
+\bibitem{ref15} Chauhan et al., ``Mobile App for Direct Market Access for Farmers,'' \textit{IJRPR}, 2025.
+\bibitem{ref16} Kitinoja and Kader, ``Measuring postharvest losses,'' 2015.
+\bibitem{ref17} Zhu et al., ``Optimization Research on Vehicle Routing,'' \textit{Sustainability}, 2021.
+\bibitem{ref18} Chen et al., ``Optimization of Transportation Routing,'' \textit{Sustainability}, 2019.
+\bibitem{ref19} Yemul et al., ``Crop2Cart,'' \textit{IJARSCT}, 2026.
+\bibitem{ref20} Abougharib et al., ``Remaining Shelf-Life Estimation,'' \textit{IEEE Access}, 2023.
+\bibitem{ref22} Kadam et al., ``Farm Connect Application,'' \textit{IJIRSET}, 2025.
+\bibitem{ref23} Esfandiari Fard et al., ``Multi-Task NoisyViT,'' 2025.
+\bibitem{ref26} Vyas et al., ``AI-Driven Platform for Direct Market Access,'' 2025.
+\bibitem{ref27} Samant et al., ``Freshness to Forecast... YOLOv8,'' 2026.
+\bibitem{ref28} Zhu et al., ``A systematic review of deep learning based object detection methods for crop grading,'' 2025.
+
+\end{thebibliography}
+
+\end{document}
