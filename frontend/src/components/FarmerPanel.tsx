@@ -4,7 +4,7 @@ import {
   Sprout, PlusCircle, Sparkles, CheckCircle2, PhoneCall, Clock, 
   Camera, Cpu, LayoutDashboard, User, ListPlus, Package, MessageSquare, Truck, 
   Wallet, Bell, Settings, LogOut, TrendingUp, Eye, Landmark, Bot, Construction,
-  AlertTriangle
+  AlertTriangle, AlertCircle
 } from 'lucide-react';
 import { SubsidyWizard } from './SubsidyWizard';
 import { LogisticsHub } from './LogisticsHub';
@@ -636,6 +636,129 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
           </div>
         </div>
           </>
+        ) : activeNav === 'EARNINGS' ? (
+          <div className="max-w-5xl mx-auto space-y-6 animate-fade-in-up">
+            <div className="flex items-center gap-4 border-b border-gray-100 pb-5 mb-6">
+              <div className="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center text-[#16532b]">
+                <Wallet className="w-6 h-6" />
+              </div>
+              <div>
+                <h2 className="text-2xl font-extrabold text-gray-900">{t('farmer.earnings_title', 'Earnings & Settlements')}</h2>
+                <p className="text-sm text-gray-500 font-medium">{t('farmer.earnings_subtitle', 'Track your sales, pending escrow, and past withdrawals.')}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              <div className="ui-card p-6 border-t-4 border-t-green-600 flex flex-col justify-between bg-gradient-to-br from-green-50 to-white">
+                <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">Total Earnings</p>
+                <div className="text-3xl font-extrabold text-green-700 mt-2">₹1,42,500</div>
+                <p className="text-xs font-bold text-green-600 mt-2 flex items-center gap-1"><TrendingUp className="w-3 h-3"/> +12% this month</p>
+              </div>
+              <div className="ui-card p-6 border-t-4 border-t-yellow-500 flex flex-col justify-between">
+                <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">Pending in Escrow</p>
+                <div className="text-3xl font-extrabold text-yellow-600 mt-2">₹14,200</div>
+                <p className="text-xs font-bold text-gray-400 mt-2">Awaiting Delivery</p>
+              </div>
+              <div className="ui-card p-6 border-t-4 border-t-blue-500 flex flex-col justify-between">
+                <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">Next Payout</p>
+                <div className="text-3xl font-extrabold text-blue-700 mt-2">Tomorrow</div>
+                <p className="text-xs font-bold text-gray-400 mt-2">Direct to Bank</p>
+              </div>
+              <div className="ui-card p-6 border-t-4 border-t-purple-500 flex flex-col justify-between">
+                <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">Platform Fees Saved</p>
+                <div className="text-3xl font-extrabold text-purple-700 mt-2">₹4,500</div>
+                <p className="text-xs font-bold text-gray-400 mt-2">Zero Commission Model</p>
+              </div>
+            </div>
+
+            <div className="mt-8">
+              <h3 className="text-lg font-extrabold text-gray-900 mb-4">Recent Transactions</h3>
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-gray-50 text-gray-500 text-xs uppercase font-extrabold border-b border-gray-100">
+                        <th className="px-6 py-4">Transaction ID</th>
+                        <th className="px-6 py-4">Date</th>
+                        <th className="px-6 py-4">Crop Details</th>
+                        <th className="px-6 py-4">Buyer</th>
+                        <th className="px-6 py-4">Amount</th>
+                        <th className="px-6 py-4 text-right">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="text-sm font-semibold text-gray-700 divide-y divide-gray-100">
+                      <tr className="hover:bg-gray-50/50 transition-colors">
+                        <td className="px-6 py-4 font-mono text-xs text-gray-400">#TRX-8291</td>
+                        <td className="px-6 py-4 text-gray-500">Today, 10:42 AM</td>
+                        <td className="px-6 py-4"><span className="font-extrabold text-gray-900">Desi Tomatoes</span> (200kg)</td>
+                        <td className="px-6 py-4">Amit Agarwal</td>
+                        <td className="px-6 py-4 font-extrabold text-green-700">₹3,200</td>
+                        <td className="px-6 py-4 text-right">
+                          <span className="inline-flex items-center gap-1 bg-yellow-100 text-yellow-700 px-2.5 py-1 rounded-md text-[10px] font-extrabold uppercase">
+                            <Clock className="w-3 h-3" /> Escrow Locked
+                          </span>
+                        </td>
+                      </tr>
+                      <tr className="hover:bg-gray-50/50 transition-colors">
+                        <td className="px-6 py-4 font-mono text-xs text-gray-400">#TRX-8244</td>
+                        <td className="px-6 py-4 text-gray-500">Yesterday</td>
+                        <td className="px-6 py-4"><span className="font-extrabold text-gray-900">Red Onions</span> (500kg)</td>
+                        <td className="px-6 py-4">FreshMart Ltd</td>
+                        <td className="px-6 py-4 font-extrabold text-green-700">₹11,000</td>
+                        <td className="px-6 py-4 text-right">
+                          <span className="inline-flex items-center gap-1 bg-green-100 text-green-700 px-2.5 py-1 rounded-md text-[10px] font-extrabold uppercase">
+                            <CheckCircle2 className="w-3 h-3" /> Settled to Bank
+                          </span>
+                        </td>
+                      </tr>
+                      <tr className="hover:bg-gray-50/50 transition-colors">
+                        <td className="px-6 py-4 font-mono text-xs text-gray-400">#TRX-8102</td>
+                        <td className="px-6 py-4 text-gray-500">Aug 02, 2026</td>
+                        <td className="px-6 py-4"><span className="font-extrabold text-gray-900">Potatoes</span> (300kg)</td>
+                        <td className="px-6 py-4">Suresh Traders</td>
+                        <td className="px-6 py-4 font-extrabold text-green-700">₹4,200</td>
+                        <td className="px-6 py-4 text-right">
+                          <span className="inline-flex items-center gap-1 bg-green-100 text-green-700 px-2.5 py-1 rounded-md text-[10px] font-extrabold uppercase">
+                            <CheckCircle2 className="w-3 h-3" /> Settled to Bank
+                          </span>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : activeNav === 'LISTINGS' ? (
+          <div className="max-w-3xl mx-auto space-y-6 animate-fade-in-up mt-8">
+             <div className="flex items-center gap-4 border-b border-gray-200 pb-5 mb-6">
+              <div className="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center text-[#16532b]">
+                <ListPlus className="w-6 h-6" />
+              </div>
+              <div>
+                <h2 className="text-2xl font-extrabold text-gray-900">{t('farmer.nav_list_crop', 'Listings')}</h2>
+                <p className="text-sm text-gray-500 font-medium">Manage your active farm-gate inventory.</p>
+              </div>
+            </div>
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 text-center text-gray-500">
+               Please use the Dashboard to view your active inventory.
+            </div>
+          </div>
+        ) : activeNav === 'NOTIFICATIONS' ? (
+          <div className="max-w-3xl mx-auto space-y-6 animate-fade-in-up mt-8">
+             <div className="flex items-center gap-4 border-b border-gray-200 pb-5 mb-6">
+              <div className="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center text-[#16532b]">
+                <Bell className="w-6 h-6" />
+              </div>
+              <div>
+                <h2 className="text-2xl font-extrabold text-gray-900">Notifications</h2>
+                <p className="text-sm text-gray-500 font-medium">Stay updated with your latest alerts and updates.</p>
+              </div>
+            </div>
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 text-center text-gray-500">
+               No new notifications at the moment.
+            </div>
+          </div>
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center py-20 text-center animate-fade-in-up">
             <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center text-[#16532b] mb-6 shadow-inner animate-pulse-glow">
