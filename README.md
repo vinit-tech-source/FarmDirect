@@ -57,23 +57,22 @@ AgriConnect completely eliminates middlemen by connecting **Farmers directly to 
 * **Visual AI Routing Engine:** Replaces hardware telematics with a smart matching dashboard. 
 * **Transit vs Shelf Life Math:** Visually compare the required geo-transit time (`Distance / Avg Speed`) against the AI's predicted shelf life. If transit time exceeds the freshness window, the route is rejected to prevent spoilage!
 
-### 4. 🧠 The AI Spoilage & Freshness Sandbox (`Mathematical Demonstration`)
-* **Interactive Sliders:** Adjust **Initial Visual Grade (`F₀`)**, **Hours Elapsed Since Harvest (`Δt`)**, and **Live Transit Ambient Temperature (`T_env`)** across three distinct crop varieties.
-* **Real-Time Formula Output:** Watch the exponential spoilage formula recalculate instantly (`F(t) = F₀ × e^-λt`) and shift condition badges based on risk.
+### 4. 🧠 The AI Routing & Classification Sandbox (`Mathematical Demonstration`)
+* **Dual-Factor Matrix:** Combines **Initial AI Visual Grade (`F₀`)** and **Shelf Life Categories (Short, Medium, Long)** to determine market eligibility.
+* **Geo-Distance Validation:** Watch the algorithm instantly compute distances using Google Maps API and enforce Maximum Allowable Distances ($D_{max}$) to automatically Accept or Reject routes based on perishability risk.
 
 ---
 
 ## 🏆 Summary of B.Tech Major Project Innovations
 * ✅ **Zero Middleman Model:** Direct Farm-to-Wholesaler transaction flow saving 12% Adatiya commission.
-* ✅ **Three Spoilage Categories (`Category A, B, C`):** Tailored shelf-life rules for Grains, Onions, and Perishables.
+* ✅ **Dual-Factor Crop Classification:** Tailored routing rules based on physical Quality Grade (A, B, C) and inherent Shelf Life Category.
 * ✅ **YOLOv8 + OpenCV Simulation:** Visual edge checking for surface bruises and initial grade `F₀`.
-* ✅ **Biological Spoilage Equation (`e^-λt`):** Dynamic quality scoring over time and temperature.
+* ✅ **AI Geo-Distance Routing:** Replaces hardware IoT with a purely software-driven algorithm that strictly enforces distance thresholds ($D_{max}$) to prevent in-transit spoilage.
 * ✅ **50/50 Transport Cost Split:** Equitable freight sharing between farmer and wholesaler.
 * ✅ **Razorpay Route Escrow Resolution:** 100% upfront driver cash advance without farmer out-of-pocket expenses.
 * ✅ **Proxy Privacy System:** Masked phone numbers until deal confirmation and digital escrow lock.
 * ✅ **Multilingual AI Chatbot:** Edge AI assistant for real-time market rates and crop disease diagnosis.
 * ✅ **Govt Subsidy Wizard:** Interactive eligibility portal for PM-KISAN, PMFBY, and AIF schemes.
-* ✅ **AI Geo-Distance Routing:** Replaced hardware-heavy IoT with a purely software-driven matchmaking algorithm that ensures crops are sold within reachable freshness radiuses.
 
 ---
 *Built with ❤️ for Final Year Engineering Evaluation.*

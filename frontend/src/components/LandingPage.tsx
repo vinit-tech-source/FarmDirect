@@ -60,8 +60,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onSelectRole }) => {
 
         {/* Main Hero Content */}
         <div className="relative z-10 max-w-4xl mx-auto px-4 text-center" style={{ paddingTop: '4rem', paddingBottom: '3rem' }}>
-          <h1 className="text-4xl sm:text-6xl font-extrabold text-white tracking-tight leading-tight drop-shadow-md">
-            {t('landing.title', 'Sell Your Crops Directly.')}<br />
+          <h1 className="text-5xl sm:text-7xl font-extrabold text-white tracking-tight leading-tight drop-shadow-2xl animate-fade-in-up">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-green-300 to-yellow-300">{t('landing.title', 'Sell Your Crops Directly.')}</span><br />
             {t('landing.subtitle', 'Get the Price You Deserve.')}
           </h1>
 
@@ -69,28 +69,29 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onSelectRole }) => {
             {t('landing.hero_desc', 'No mandi agents. No middlemen. Connect directly with wholesalers across India and earn what your hard work is worth.')}
           </p>
 
-          {/* Side-by-Side Pill Buttons matching exactly */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4" style={{ marginTop: '2rem', display: 'flex', gap: '1rem', justifyContent: 'center' }}>
+          {/* Side-by-Side Pill Buttons */}
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-6 mt-10 animate-slide-up" style={{ animationDelay: '0.2s' }}>
             <button
               onClick={() => onSelectRole('FARMER')}
-              className="hover-lift w-full sm:w-auto bg-white text-[#166534] hover:bg-green-50 font-extrabold px-8 py-4 rounded-full shadow-xl transition-all flex items-center justify-center gap-2 text-base border-2 border-transparent"
+              className="group relative overflow-hidden bg-white text-[#166534] hover:text-white font-extrabold px-10 py-4 rounded-full shadow-[0_0_40px_rgba(255,255,255,0.3)] transition-all flex items-center justify-center gap-2 text-lg border-2 border-transparent hover:border-green-400 hover:scale-105 duration-300"
             >
+              <div className="absolute inset-0 w-0 bg-gradient-to-r from-green-500 to-green-600 transition-all duration-300 ease-out group-hover:w-full -z-10"></div>
               <span>{t('landing.farmer_btn', 'I am a Farmer')}</span>
-              <ArrowRight className="w-5 h-5" />
+              <ArrowRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
             </button>
 
             <button
               onClick={() => onSelectRole('WHOLESALER')}
-              className="hover-lift w-full sm:w-auto bg-[#166534]/80 hover:bg-[#166534] text-white border-2 border-white/40 font-extrabold px-8 py-4 rounded-full shadow-lg transition-all flex items-center justify-center gap-2 text-base backdrop-blur-sm"
+              className="group relative overflow-hidden bg-white/10 hover:bg-white/20 text-white border-2 border-white/40 font-extrabold px-10 py-4 rounded-full shadow-[0_0_20px_rgba(0,0,0,0.2)] transition-all flex items-center justify-center gap-2 text-lg backdrop-blur-md hover:scale-105 duration-300"
             >
               <span>{t('landing.wholesaler_btn', 'I am a Wholesaler')}</span>
-              <ArrowRight className="w-5 h-5" />
+              <ArrowRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
             </button>
           </div>
 
-          {/* Stats Glass Pill Box matching exact screenshot */}
-          <div className="max-w-3xl mx-auto glass-panel-dark rounded-2xl p-6 sm:p-8 shadow-2xl animate-float relative z-20" style={{ marginTop: '3rem', position: 'relative', zIndex: 20 }}>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 divide-y sm:divide-y-0 sm:divide-x divide-white/20 text-center">
+          {/* Stats Glass Pill Box */}
+          <div className="max-w-4xl mx-auto bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl p-8 sm:p-10 shadow-[0_30px_60px_-15px_rgba(0,0,0,0.5)] animate-float relative z-20 mt-16 group hover:bg-white/15 transition-all duration-500">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 divide-y sm:divide-y-0 sm:divide-x divide-white/20 text-center">
               <div className="pt-2 sm:pt-0">
                 <div className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">12,400+</div>
                 <div className="text-xs sm:text-sm font-semibold text-green-200 mt-1 uppercase tracking-wider">{t('landing.farmers', 'Farmers')}</div>

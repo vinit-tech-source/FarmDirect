@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { LandingPage } from './components/LandingPage';
 import { FarmerPanel } from './components/FarmerPanel';
 import { WholesalerPanel } from './components/WholesalerPanel';
@@ -9,6 +9,7 @@ import { mockFarmer, mockWholesaler, mockListings, mockTransportOptions, initial
 import type { CropListing, ChatMessage } from './types';
 import { Cpu, Globe } from 'lucide-react';
 import './index.css';
+import { api } from './api';
 
 export const App: React.FC = () => {
   const [currentRoleView, setCurrentRoleView] = useState<'LANDING' | 'FARMER' | 'WHOLESALER' | 'LOGISTICS' | 'SANDBOX'>('LANDING');
@@ -33,18 +34,67 @@ export const App: React.FC = () => {
     setChatMessages([...chatMessages, newMsg]);
   };
 
-  const handlePlaceOrder = (listingId: string, transportId: string, qtyKg: number) => {
-    const targetCrop = listings.find(l => l.id === listingId);
-    if (!targetCrop) return;
-
-    const sysMsg: ChatMessage = {
-      id: `msg_${Date.now()}`,
-      senderName: 'System Bot',
-      senderRole: 'SYSTEM',
-      text: `📦 ORDER INITIATED: Wholesaler Amit Agarwal confirmed order for ${qtyKg} kg of "${targetCrop.title}". Digital Escrow locked. Transport Model #${transportId} dispatched.`,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  useEffect(() => {
+    const fetchCrops = async () => {
+      try {
+        const data = await api.getCrops(2);
+        if (data && data.length > 0) {
+          setListings(data.map((c: any) => ({
+            id: `crop_${c.id}`,
+            farmerId: `f${c.farmer_id}`,
+            farmerName: 'Farmer', 
+            farmerLocation: 'Remote Farm',
+            distanceKm: c.distance_km || 0,
+            title: c.name,
+            variety: c.variety || '',
+            category: c.category,
+            stockKg: c.quantity_kg,
+            askingPricePerKg: c.farmer_asking_price,
+            mandiBenchmarkPrice: 15,
+            aiSuggestedPrice: c.suggested_price || c.farmer_asking_price,
+            harvestTimestamp: c.harvest_datetime,
+            initialQualityF0: c.f0_score,
+            currentFreshnessScore: c.freshness_score,
+            predictedShelfLifeHours: 48,
+            conditionLabel: c.condition,
+            grade: `Grade ${c.f0_score >= 80 ? 'A' : 'B'}`,
+            imageUrl: 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=800&q=80',
+            views: Math.floor(Math.random() * 50),
+            activeRequests: 0
+          })));
+        }
+      } catch (err) {
+        console.error(err);
+      }
     };
-    setChatMessages([...chatMessages, sysMsg]);
+    if (currentRoleView === 'WHOLESALER' || currentRoleView === 'FARMER') {
+      fetchCrops();
+    }
+  }, [currentRoleView]);
+
+  const handlePlaceOrder = async (listingId: string, transportId: string, qtyKg: number) => {
+    try {
+      const targetCrop = listings.find(l => l.id === listingId);
+      if (!targetCrop) return;
+      
+      const dbCropId = parseInt(listingId.replace('crop_', ''), 10);
+      if (!isNaN(dbCropId)) {
+        const buyRes = await api.createBuyRequest(dbCropId, 2, qtyKg, targetCrop.askingPricePerKg);
+        const freightCost = 1500;
+        await api.createEscrow(buyRes.request_id, freightCost);
+      }
+      
+      const sysMsg: ChatMessage = {
+        id: `msg_${Date.now()}`,
+        senderName: 'System Bot',
+        senderRole: 'SYSTEM',
+        text: `📦 ORDER INITIATED: Wholesaler confirmed order for ${qtyKg} kg of "${targetCrop.title}". Digital Escrow locked (Freight split 50/50). Transport Model #${transportId} dispatched.`,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+      setChatMessages([...chatMessages, sysMsg]);
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   const handleTriggerSimulatedAlert = () => {

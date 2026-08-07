@@ -393,59 +393,63 @@ export const WholesalerPanel: React.FC<WholesalerPanelProps> = ({
           </div>
         ) : activeNav === 'DASHBOARD' || activeNav === 'BROWSE' ? (
           <div className="space-y-7 animate-fade-in-up">
-            {/* Title row */}
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 flex items-center gap-2">
-                {t('wholesaler.good_morning', { name: 'Amit' })}
-              </h1>
-              <p className="text-sm text-gray-500 font-medium mt-1">
-                {t('wholesaler.subtitle')}
-              </p>
-            </div>
+            {activeNav === 'DASHBOARD' && (
+              <>
+                {/* Title row */}
+                <div>
+                  <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 flex items-center gap-2">
+                    {t('wholesaler.good_morning', { name: 'Amit' })}
+                  </h1>
+                  <p className="text-sm text-gray-500 font-medium mt-1">
+                    {t('wholesaler.subtitle')}
+                  </p>
+                </div>
 
-            {/* Profile Completion Notification Banner */}
-            {!isProfileComplete && (
-              <div className="bg-yellow-50 border border-yellow-200 p-4 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-4 animate-fade-in shadow-sm relative z-20">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-yellow-100 rounded-full flex items-center justify-center text-yellow-600 shrink-0 shadow-sm">
-                    <AlertTriangle className="w-5 h-5" />
+                {/* Profile Completion Notification Banner */}
+                {!isProfileComplete && (
+                  <div className="bg-yellow-50 border border-yellow-200 p-4 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-4 animate-fade-in shadow-sm relative z-20">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-yellow-100 rounded-full flex items-center justify-center text-yellow-600 shrink-0 shadow-sm">
+                        <AlertTriangle className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h4 className="font-extrabold text-yellow-900">{t('wholesaler.welcome_farmdirect')}</h4>
+                        <p className="text-xs text-yellow-800 font-semibold mt-0.5">{t('wholesaler.complete_kyc')}</p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => setActiveNav('PROFILE')}
+                      className="bg-yellow-500 hover:bg-yellow-600 text-white font-extrabold px-5 py-2.5 rounded-lg shadow-sm text-xs whitespace-nowrap transition-all"
+                    >
+                      {t('wholesaler.complete_profile_now')}
+                    </button>
                   </div>
-                  <div>
-                    <h4 className="font-extrabold text-yellow-900">{t('wholesaler.welcome_farmdirect')}</h4>
-                    <p className="text-xs text-yellow-800 font-semibold mt-0.5">{t('wholesaler.complete_kyc')}</p>
+                )}
+
+                {/* 4 Top Metric Cards matching Screenshot 3 (`12 / 3 / ₹4.2L / ₹38k`) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                  <div className="ui-card hover-lift p-5 border-t-4 border-t-orange-500 flex flex-col justify-between">
+                    <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">{t('wholesaler.purchases')}</p>
+                    <div className="text-3xl font-extrabold text-gray-900 mt-2">12</div>
+                  </div>
+
+                  <div className="ui-card hover-lift p-5 border-t-4 border-t-blue-500 flex flex-col justify-between">
+                    <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">{t('wholesaler.active_orders')}</p>
+                    <div className="text-3xl font-extrabold text-gray-900 mt-2">3</div>
+                  </div>
+
+                  <div className="ui-card hover-lift p-5 border-t-4 border-t-green-500 flex flex-col justify-between">
+                    <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">{t('wholesaler.total_spent')}</p>
+                    <div className="text-3xl font-extrabold text-gray-900 mt-2">₹4.2L</div>
+                  </div>
+
+                  <div className="ui-card hover-lift p-5 border-t-4 border-t-purple-500 flex flex-col justify-between">
+                    <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">{t('wholesaler.saved_fees')}</p>
+                    <div className="text-3xl font-extrabold text-gray-900 mt-2">₹38k</div>
                   </div>
                 </div>
-                <button
-                  onClick={() => setActiveNav('PROFILE')}
-                  className="bg-yellow-500 hover:bg-yellow-600 text-white font-extrabold px-5 py-2.5 rounded-lg shadow-sm text-xs whitespace-nowrap transition-all"
-                >
-                  {t('wholesaler.complete_profile_now')}
-                </button>
-              </div>
+              </>
             )}
-
-        {/* 4 Top Metric Cards matching Screenshot 3 (`12 / 3 / ₹4.2L / ₹38k`) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          <div className="ui-card hover-lift p-5 border-t-4 border-t-orange-500 flex flex-col justify-between">
-            <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">{t('wholesaler.purchases')}</p>
-            <div className="text-3xl font-extrabold text-gray-900 mt-2">12</div>
-          </div>
-
-          <div className="ui-card hover-lift p-5 border-t-4 border-t-blue-500 flex flex-col justify-between">
-            <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">{t('wholesaler.active_orders')}</p>
-            <div className="text-3xl font-extrabold text-gray-900 mt-2">3</div>
-          </div>
-
-          <div className="ui-card hover-lift p-5 border-t-4 border-t-green-500 flex flex-col justify-between">
-            <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">{t('wholesaler.total_spent')}</p>
-            <div className="text-3xl font-extrabold text-gray-900 mt-2">₹4.2L</div>
-          </div>
-
-          <div className="ui-card hover-lift p-5 border-t-4 border-t-purple-500 flex flex-col justify-between">
-            <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">{t('wholesaler.saved_fees')}</p>
-            <div className="text-3xl font-extrabold text-gray-900 mt-2">₹38k</div>
-          </div>
-        </div>
 
         {/* Yellow/Cream Recommendation Card (`✨ AI Logistics Engine`) */}
         <div className="rounded-2xl bg-[#fffbeb] border border-[#fef08a] p-6 shadow-sm space-y-4">
@@ -621,7 +625,7 @@ export const WholesalerPanel: React.FC<WholesalerPanelProps> = ({
                       <h4 className="font-extrabold text-gray-900 text-lg">Fresh Baby Spinach (500 kg)</h4>
                       <span className="bg-yellow-100 text-yellow-700 text-[10px] font-bold px-2 py-0.5 rounded-full border border-yellow-300">AWAITING FARMER</span>
                     </div>
-                    <p className="text-xs text-gray-500 mt-1">Farmer: Suresh Shinde • Rate: ₹14.00/kg • Total: ₹7,000</p>
+                    <p className="text-xs text-gray-500 mt-1">Farmer: Ramesh Patel • Rate: ₹14.00/kg • Total: ₹7,000</p>
                   </div>
                 </div>
                 <div className="text-left md:text-right w-full md:w-auto mt-2 md:mt-0 pt-3 md:pt-0 border-t md:border-0 border-gray-100">
@@ -711,7 +715,7 @@ export const WholesalerPanel: React.FC<WholesalerPanelProps> = ({
                         <td className="px-6 py-4 font-mono text-xs text-gray-400">#ORD-9921</td>
                         <td className="px-6 py-4 text-gray-500">Today, 09:15 AM</td>
                         <td className="px-6 py-4"><span className="font-extrabold text-gray-900">Fresh Baby Spinach</span> (500kg)</td>
-                        <td className="px-6 py-4">Suresh Shinde</td>
+                        <td className="px-6 py-4">Ramesh Patel</td>
                         <td className="px-6 py-4 font-extrabold text-orange-700">₹9,800</td>
                         <td className="px-6 py-4 text-right">
                           <span className="inline-flex items-center gap-1 bg-yellow-100 text-yellow-700 px-2.5 py-1 rounded-md text-[10px] font-extrabold uppercase">

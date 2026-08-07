@@ -281,17 +281,17 @@ export const LogisticsHub: React.FC<LogisticsHubProps> = ({ onNavigateToRole, is
               <div className="lg:col-span-4 bg-blue-50/70 p-3.5 rounded-2xl border border-blue-100 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 font-extrabold flex items-center justify-center text-sm shadow-sm shrink-0">
-                    V
+                    S
                   </div>
                   <div className="overflow-hidden">
-                    <h5 className="font-extrabold text-sm text-gray-900 truncate">Vikas Singh</h5>
-                    <p className="text-xs text-gray-600 font-mono">MH-15-AB-1234</p>
+                    <h5 className="font-extrabold text-sm text-gray-900 truncate">Santosh (Tempo)</h5>
+                    <p className="text-xs text-gray-600 font-mono">MH-15-HG-9090</p>
                   </div>
                 </div>
                 <button 
-                  onClick={() => alert("Simulated Call to Driver Vikas Singh (+91 94220 81234)")}
+                  onClick={() => alert("Simulated Call to Driver Santosh (+91 94220 81234)")}
                   className="w-10 h-10 rounded-full bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center shadow-md transition-transform transform hover:scale-105 shrink-0"
-                  title="Call Driver Vikas Singh"
+                  title="Call Driver Santosh"
                 >
                   <PhoneCall className="w-4 h-4" />
                 </button>

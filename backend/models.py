@@ -13,6 +13,8 @@ class User(Base):
     profile_photo = Column(String, nullable=True)
     city = Column(String, nullable=True)
     state = Column(String, nullable=True)
+    latitude = Column(Float, nullable=True)
+    longitude = Column(Float, nullable=True)
     is_verified = Column(Boolean, default=False)
     created_at = Column(DateTime, default=datetime.utcnow)
 
@@ -50,6 +52,8 @@ class Crop(Base):
     name = Column(String, index=True)
     variety = Column(String, nullable=True)
     category = Column(String) # A, B, C
+    shelf_life_category = Column(Integer) # 1: Short, 2: Medium, 3: Long
+    f0_score = Column(Float, nullable=True)
     quantity_kg = Column(Float)
     price_per_kg = Column(Float) # Suggested
     farmer_asking_price = Column(Float)
@@ -76,3 +80,28 @@ class BuyRequest(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
     crop = relationship("Crop", back_populates="buy_requests")
+
+class ChatMessage(Base):
+    __tablename__ = "chat_messages"
+    id = Column(Integer, primary_key=True, index=True)
+    sender_id = Column(Integer, ForeignKey("users.id"))
+    receiver_id = Column(Integer, ForeignKey("users.id"))
+    crop_id = Column(Integer, ForeignKey("crops.id"), nullable=True)
+    message = Column(Text)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    sender = relationship("User", foreign_keys=[sender_id])
+    receiver = relationship("User", foreign_keys=[receiver_id])
+    crop = relationship("Crop")
+
+class LogisticsEscrow(Base):
+    __tablename__ = "logistics_escrow"
+    id = Column(Integer, primary_key=True, index=True)
+    buy_request_id = Column(Integer, ForeignKey("buy_requests.id"))
+    total_freight_cost = Column(Float)
+    farmer_share = Column(Float)
+    wholesaler_share = Column(Float)
+    status = Column(String, default="pending") # pending, funded, paid_to_driver
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    buy_request = relationship("BuyRequest")
