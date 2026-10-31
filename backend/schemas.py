@@ -48,3 +48,126 @@ class ChatMessageResponse(BaseModel):
 class EscrowCreate(BaseModel):
     buy_request_id: int
     total_freight_cost: float
+
+class WeatherResponse(BaseModel):
+    city: str
+    state: str
+    temperature_c: float
+    feels_like_c: float
+    condition: str
+    humidity_percent: int
+    wind_speed_kmh: float
+    precipitation_chance: int
+    uv_index: int
+    transit_decay_risk: str
+    advisory: str
+    forecast_3day: List[dict]
+
+class CropRecommendationRequest(BaseModel):
+    season: str
+    soil_type: str
+    water_availability: str
+    land_acres: float = 5.0
+
+class CropRecommendationItem(BaseModel):
+    name: str
+    marathi_name: str
+    hindi_name: str
+    variety: str
+    category: str
+    match_score: int
+    duration_days: int
+    yield_per_acre_quintals: float
+    direct_price_per_kg: float
+    mandi_price_per_kg: float
+    estimated_net_profit: float
+    boundary_companion_crop: str
+    why_suited: str
+
+class FertilizerRequest(BaseModel):
+    crop: str = "Tomato"
+    acres: float = 5.0
+    growth_stage: str = "Basal"
+    soil_deficiency: str = "Normal"
+
+class FertilizerResponse(BaseModel):
+    crop: str
+    acres: float
+    growth_stage: str
+    pure_n_kg: float
+    pure_p_kg: float
+    pure_k_kg: float
+    urea_bags_45kg: int
+    dap_bags_50kg: int
+    mop_bags_50kg: int
+    fym_tons: float
+    bio_fertilizers: List[str]
+    stage_advice: str
+
+class BoundaryCropItem(BaseModel):
+    name: str
+    marathi_name: str
+    hindi_name: str
+    role: str
+    role_label: str
+    target_pest: str
+    planting_ratio: str
+    extra_income_per_acre: float
+    agronomic_benefit: str
+
+class BoundaryCroppingResponse(BaseModel):
+    main_crop: str
+    boundary_crops: List[BoundaryCropItem]
+    total_extra_income_per_acre: float
+
+class DiseasePredictionResponse(BaseModel):
+    pathogen: str
+    scientific_name: str
+    severity: str
+    confidence: float
+    symptoms: List[str]
+    chemical_treatment: str
+    organic_treatment: str
+    prevention_tip: str
+
+class MultiModelGradeResponse(BaseModel):
+    model_variant: str
+    f0_score: float
+    grade: str
+    defects_detected: List[str]
+    defect_count: int
+    mask_area_ratio: float
+    color_ripeness_score: float
+    suggested_price: float
+    latency_ms: float
+
+class PhysicalMarketItem(BaseModel):
+    id: str
+    name: str
+    type: str
+    type_label: str
+    distance_km: float
+    transit_minutes: int
+    address: str
+    accepted_commodities: List[str]
+    current_spot_price: float
+    payment_term: str
+    driver_tempo_available: bool
+    tempo_fare: float
+
+class NearbyMarketsResponse(BaseModel):
+    total_markets: int
+    markets: List[PhysicalMarketItem]
+
+class MitigationDecisionRequest(BaseModel):
+    crop_name: str = "Tomato"
+    f0_score: float = 75.0
+    category: str = "CAT_C"
+    hours_since_harvest: float = 38.0
+    status: str = "active"
+
+class MitigationDecisionResponse(BaseModel):
+    requires_fallback: bool
+    reason: str
+    recommended_action: str
+    eligible_local_markets: int

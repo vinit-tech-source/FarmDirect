@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { ChatMessage } from '../types';
-import { Send, Lock, Unlock } from 'lucide-react';
+import { Send, Lock, Unlock, MessageSquare, CheckCircle2, ShieldCheck, X } from 'lucide-react';
 
 interface ChatModalProps {
   isOpen: boolean;
@@ -35,75 +35,79 @@ export const ChatModal: React.FC<ChatModalProps> = ({
 
   const handleUnlockDeal = () => {
     setIsUnlocked(true);
-    onSendMessage('🤝 DEAL CONFIRMED! Digital Escrow locked. Personal contact numbers and pickup address are now unlocked for both parties.', 'SYSTEM');
+    onSendMessage(
+      '🤝 DEAL CONFIRMED! Digital Escrow locked. Personal contact numbers and pickup address are now unlocked for both parties.',
+      'SYSTEM'
+    );
   };
 
   return (
-    <div className="modal-overlay !p-0 flex items-center justify-center backdrop-blur-md">
-      <div className="w-full h-full flex flex-col bg-slate-50 overflow-hidden animate-fade-in-up">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
+      <div className="w-full max-w-4xl h-[85vh] flex flex-col bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-fade-in-up">
         
         {/* Chat Header */}
-        <div className="p-4 md:p-5 bg-gradient-to-r from-slate-900 to-slate-800 text-white flex items-center justify-between border-b border-slate-700">
+        <div className="p-4 md:p-5 bg-white text-slate-900 flex items-center justify-between border-b border-slate-200">
           <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-full bg-green-600/30 border border-green-500 flex items-center justify-center text-xl">
+            <div className="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-200 text-[#16532b] flex items-center justify-center text-xl shrink-0">
               🤝
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-extrabold text-base text-white">Live Negotiation Room #AG-ROOM-101</h3>
-                <span className="bg-green-500 text-slate-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase">
+                <h3 className="font-black text-base text-slate-900">Live Negotiation Room #AG-ROOM-101</h3>
+                <span className="bg-emerald-100 text-emerald-900 text-[10px] font-black px-2 py-0.5 rounded-full uppercase border border-emerald-300 flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
                   WebSocket Active
                 </span>
               </div>
-              <p className="text-xs text-slate-300 mt-0.5">
-                Participants: Ramesh Patel (`Farmer - Nashik`) & Amit Agarwal (`Wholesaler - Mumbai`)
+              <p className="text-xs text-slate-500 font-medium mt-0.5">
+                Participants: <strong>Ramesh Patel</strong> (Farmer · Nashik) & <strong>Amit Agarwal</strong> (Wholesaler · Vashi APMC)
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-white font-extrabold text-lg p-1"
+            className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+            title="Close Chat"
           >
-            ✕
+            <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Privacy Proxy Banner */}
-        <div className={`p-4 px-6 text-sm font-bold flex items-center justify-center gap-6 transition-colors shadow-sm z-10 ${
-          isUnlocked ? 'bg-green-100 text-green-900 border-b border-green-300' : 'bg-amber-100 text-amber-900 border-b border-amber-300'
+        <div className={`p-3 px-6 text-xs font-bold flex flex-col sm:flex-row items-center justify-between gap-3 transition-colors border-b shadow-xs z-10 ${
+          isUnlocked 
+            ? 'bg-emerald-50 text-emerald-900 border-emerald-200' 
+            : 'bg-amber-50 text-amber-900 border-amber-200'
         }`}>
           <div className="flex items-center gap-2">
-            {isUnlocked ? <Unlock className="w-4 h-4 text-green-700" /> : <Lock className="w-4 h-4 text-amber-700" />}
+            {isUnlocked ? <Unlock className="w-4 h-4 text-emerald-700" /> : <Lock className="w-4 h-4 text-amber-700" />}
             <span>
               {isUnlocked
-                ? 'Contacts Unlocked: Farmer Ramesh (+91 98221 45892) & Wholesaler Amit (+91 91673 89210)'
+                ? '✅ Contacts Unlocked: Farmer Ramesh (+91 98221 45892) & Wholesaler Amit (+91 91673 89210) — Escrow Locked.'
                 : '🔒 Privacy Proxy Active: Contact numbers (+91 98XXX XXXXX) are masked until deal confirmation.'}
             </span>
           </div>
           {!isUnlocked && (
             <button
               onClick={handleUnlockDeal}
-              className="bg-amber-800 text-white px-3 py-1 rounded-lg hover:bg-amber-900 transition-colors text-[11px] shadow-sm whitespace-nowrap"
+              className="bg-[#16532b] hover:bg-green-800 text-white px-3 py-1.5 rounded-xl font-black text-xs transition-colors shadow-xs whitespace-nowrap cursor-pointer flex items-center gap-1"
             >
-              Confirm Deal & Unlock
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>Confirm Deal & Unlock</span>
             </button>
           )}
         </div>
 
-        {/* Center Chat Layout */}
-        <div className="flex-1 flex justify-center overflow-hidden bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] bg-opacity-50">
-          <div className="w-full max-w-5xl flex flex-col bg-white/90 backdrop-blur-3xl shadow-[0_0_40px_-15px_rgba(0,0,0,0.1)] border-x border-white/50 relative">
-            
-            {/* Message Feed */}
-            <div className="flex-1 p-6 overflow-y-auto space-y-6">
+        {/* Message Feed */}
+        <div className="flex-1 p-6 overflow-y-auto space-y-4 bg-slate-50/50">
           {messages.map((msg) => {
             const isSystem = msg.senderRole === 'SYSTEM';
             const isMe = msg.senderRole === activeRole;
 
             if (isSystem) {
               return (
-                <div key={msg.id} className="text-center my-4">
-                  <span className="inline-block bg-slate-200/90 text-slate-800 text-sm font-bold px-5 py-2.5 rounded-xl max-w-lg border border-slate-300 shadow-sm">
+                <div key={msg.id} className="text-center my-3">
+                  <span className="inline-block bg-emerald-50 text-emerald-900 text-xs font-bold px-4 py-2 rounded-xl border border-emerald-200 shadow-xs max-w-xl">
                     {msg.text}
                   </span>
                 </div>
@@ -115,17 +119,17 @@ export const ChatModal: React.FC<ChatModalProps> = ({
                 key={msg.id}
                 className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
               >
-                <div className="flex items-center gap-2 px-1 mb-1.5">
-                  <span className="text-xs font-extrabold text-gray-700">
+                <div className="flex items-center gap-2 px-1 mb-1">
+                  <span className="text-[11px] font-black text-slate-700">
                     {msg.senderName}
                   </span>
-                  <span className="text-[11px] font-bold text-gray-400">{msg.timestamp}</span>
+                  <span className="text-[10px] font-medium text-slate-400">{msg.timestamp}</span>
                 </div>
                 <div
-                  className={`px-5 py-3.5 rounded-2xl max-w-2xl text-base font-medium leading-relaxed shadow-sm ${
+                  className={`px-4 py-3 rounded-2xl max-w-lg text-sm font-medium leading-relaxed shadow-xs ${
                     isMe
-                      ? 'bg-green-700 text-white rounded-br-sm'
-                      : 'bg-white text-gray-800 rounded-bl-sm border border-gray-200 shadow-sm'
+                      ? 'bg-[#16532b] text-white rounded-br-sm'
+                      : 'bg-white text-slate-800 rounded-bl-sm border border-slate-200 shadow-xs'
                   }`}
                 >
                   {msg.text}
@@ -134,75 +138,71 @@ export const ChatModal: React.FC<ChatModalProps> = ({
             );
           })}
         </div>
-    
-            {/* Quick Suggestion Chips */}
-            <div className="px-6 py-3 bg-gray-50/80 backdrop-blur-md border-t border-gray-200 flex items-center gap-3 overflow-x-auto">
-              <span className="text-xs font-extrabold text-gray-500 whitespace-nowrap uppercase tracking-wider">Quick Reply:</span>
-              {activeRole === 'WHOLESALER' ? (
-                <>
-                  <button
-                    onClick={() => handleQuickChip('Bhaiya 500 kg tamatar chahiye, ₹16.00/kg rate final karein?')}
-                    className="bg-white hover:bg-blue-50 text-blue-800 text-sm font-bold px-4 py-2 rounded-full border border-blue-200 whitespace-nowrap shadow-sm transition-transform hover:scale-105"
-                  >
-                    Bhaiya 500 kg tamatar @ ₹16/kg?
-                  </button>
-                  <button
-                    onClick={() => handleQuickChip('Let us use your local driver Santosh with 50/50 transport split.')}
-                    className="bg-white hover:bg-blue-50 text-blue-800 text-sm font-bold px-4 py-2 rounded-full border border-blue-200 whitespace-nowrap shadow-sm transition-transform hover:scale-105"
-                  >
-                    Use local driver Santosh (Model 2)
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    onClick={() => handleQuickChip('Theek hai Amit ji, ₹16.20/kg final rate pahauncha deta hu.')}
-                    className="bg-white hover:bg-green-50 text-green-800 text-sm font-bold px-4 py-2 rounded-full border border-green-200 whitespace-nowrap shadow-sm transition-transform hover:scale-105"
-                  >
-                    Theek hai ₹16.20/kg final rate
-                  </button>
-                  <button
-                    onClick={() => handleQuickChip('Yes, Santosh bhaiya ka tempo abhi ready hai Nashik me.')}
-                    className="bg-white hover:bg-green-50 text-green-800 text-sm font-bold px-4 py-2 rounded-full border border-green-200 whitespace-nowrap shadow-sm transition-transform hover:scale-105"
-                  >
-                    Santosh tempo is ready in Nashik
-                  </button>
-                </>
-              )}
-            </div>
-    
-            {/* Message Input Box */}
-            <form onSubmit={handleSend} className="p-4 md:p-6 bg-white border-t border-gray-200 flex flex-wrap md:flex-nowrap items-center gap-3">
-              <div className="flex items-center gap-2 bg-gray-100 px-4 py-2 rounded-xl text-sm font-bold text-gray-600 border border-gray-200">
-                <span>Replying as:</span>
-                <select
-                  value={activeRole}
-                  onChange={() => {}}
-                  disabled
-                  className="bg-transparent font-extrabold text-green-800 outline-none cursor-not-allowed"
-                >
-                  <option value={activeRole}>{activeRole === 'FARMER' ? '🧑‍🌾 Ramesh Patel (Farmer)' : '🏢 Amit Agarwal (Wholesaler)'}</option>
-                </select>
-              </div>
-              
-              <input
-                type="text"
-                placeholder={`Type message to ${activeRole === 'FARMER' ? 'Amit Agarwal' : 'Ramesh Patel'}...`}
-                value={inputText}
-                onChange={(e) => setInputText(e.target.value)}
-                className="flex-1 w-full md:w-auto px-5 py-3.5 border border-gray-300 rounded-xl text-base font-medium outline-none focus:ring-2 focus:ring-green-600 shadow-inner"
-              />
 
+        {/* Quick Suggestion Chips */}
+        <div className="px-5 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center gap-2.5 overflow-x-auto no-scrollbar">
+          <span className="text-[11px] font-black text-slate-500 whitespace-nowrap uppercase tracking-wider">
+            Quick Reply:
+          </span>
+          {activeRole === 'WHOLESALER' ? (
+            <>
               <button
-                type="submit"
-                className="btn-pill-green px-8 py-3.5 text-base flex items-center justify-center gap-2 w-full md:w-auto"
+                onClick={() => handleQuickChip('Bhaiya 500 kg tamatar chahiye, ₹16.00/kg rate final karein?')}
+                className="bg-white hover:bg-emerald-50 text-slate-800 text-xs font-bold px-3 py-1.5 rounded-full border border-slate-200 whitespace-nowrap shadow-2xs transition-all cursor-pointer"
               >
-                <span>Send</span>
-                <Send className="w-4 h-4" />
+                Bhaiya 500 kg tamatar @ ₹16/kg?
               </button>
-            </form>
-          </div>
+              <button
+                onClick={() => handleQuickChip('Let us use your local driver Santosh with 50/50 transport split.')}
+                className="bg-white hover:bg-emerald-50 text-slate-800 text-xs font-bold px-3 py-1.5 rounded-full border border-slate-200 whitespace-nowrap shadow-2xs transition-all cursor-pointer"
+              >
+                Use local driver Santosh (Model 2)
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                onClick={() => handleQuickChip('Theek hai Amit ji, ₹16.20/kg final rate pahauncha deta hu.')}
+                className="bg-white hover:bg-emerald-50 text-[#16532b] text-xs font-bold px-3.5 py-1.5 rounded-full border border-emerald-300 whitespace-nowrap shadow-2xs transition-all cursor-pointer"
+              >
+                Theek hai ₹16.20/kg final rate
+              </button>
+              <button
+                onClick={() => handleQuickChip('Yes, Santosh bhaiya ka tempo abhi ready hai Nashik me.')}
+                className="bg-white hover:bg-emerald-50 text-[#16532b] text-xs font-bold px-3.5 py-1.5 rounded-full border border-emerald-300 whitespace-nowrap shadow-2xs transition-all cursor-pointer"
+              >
+                Santosh tempo is ready in Nashik
+              </button>
+            </>
+          )}
         </div>
+
+        {/* Message Input Box */}
+        <form onSubmit={handleSend} className="p-4 bg-white border-t border-slate-200 flex items-center gap-3">
+          <div className="hidden sm:flex items-center gap-2 bg-slate-50 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 border border-slate-200 shrink-0">
+            <span>Replying as:</span>
+            <span className="font-black text-[#16532b]">
+              {activeRole === 'FARMER' ? '🧑‍🌾 Ramesh Patel (Farmer)' : '🏢 Amit Agarwal (Wholesaler)'}
+            </span>
+          </div>
+          
+          <input
+            type="text"
+            placeholder={`Type message to ${activeRole === 'FARMER' ? 'Amit Agarwal' : 'Ramesh Patel'}...`}
+            value={inputText}
+            onChange={(e) => setInputText(e.target.value)}
+            className="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 outline-none focus:ring-2 focus:ring-[#16532b] focus:border-[#16532b] bg-slate-50/50"
+          />
+
+          <button
+            type="submit"
+            className="bg-[#16532b] hover:bg-green-800 text-white px-5 py-2.5 rounded-xl text-xs font-black transition-all shadow-xs flex items-center gap-1.5 shrink-0 cursor-pointer"
+          >
+            <span>Send</span>
+            <Send className="w-3.5 h-3.5" />
+          </button>
+        </form>
+
       </div>
     </div>
   );

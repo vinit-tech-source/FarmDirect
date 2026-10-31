@@ -44,5 +44,46 @@ export const api = {
       total_freight_cost: freightCost
     });
     return res.data;
+  },
+  getWeather: async (city: string = 'Nashik') => {
+    const res = await axios.get(`${API_URL}/api/weather?city=${encodeURIComponent(city)}`);
+    return res.data;
+  },
+  recommendCrops: async (params: { season: string; soil_type: string; water_availability: string; land_acres: number }) => {
+    const res = await axios.post(`${API_URL}/api/advisory/recommend-crops`, params);
+    return res.data;
+  },
+  getFertilizerAdvice: async (params: { crop: string; acres: number; growth_stage: string; soil_deficiency: string }) => {
+    const res = await axios.post(`${API_URL}/api/advisory/fertilizer`, params);
+    return res.data;
+  },
+  getBoundaryCrops: async (mainCrop: string = 'Tomato') => {
+    const res = await axios.get(`${API_URL}/api/advisory/boundary-crops?main_crop=${encodeURIComponent(mainCrop)}`);
+    return res.data;
+  },
+  predictDisease: async (sampleType: string = 'early_blight') => {
+    const res = await axios.post(`${API_URL}/crops/disease-predict?sample_type=${encodeURIComponent(sampleType)}`);
+    return res.data;
+  },
+  gradeCropV2: async (modelVariant: string = 'detect', cropName: string = 'tomato') => {
+    const res = await axios.post(`${API_URL}/crops/grade-v2?model_variant=${encodeURIComponent(modelVariant)}&crop_name=${encodeURIComponent(cropName)}`);
+    return res.data;
+  },
+  getNearbyMarkets: async (cropName?: string) => {
+    const query = cropName ? `?crop_name=${encodeURIComponent(cropName)}` : '';
+    const res = await axios.get(`${API_URL}/api/markets/nearby${query}`);
+    return res.data;
+  },
+  evaluateMitigation: async (params: { crop_name: string; f0_score: number; category: string; hours_since_harvest: number; status?: string }) => {
+    const res = await axios.post(`${API_URL}/api/mitigation/evaluate`, params);
+    return res.data;
+  },
+  getAgmarknetRates: async (category?: string, search?: string) => {
+    const params = new URLSearchParams();
+    if (category && category !== 'ALL') params.append('category', category);
+    if (search) params.append('search', search);
+    const query = params.toString() ? `?${params.toString()}` : '';
+    const res = await axios.get(`${API_URL}/api/market-rates/agmarknet${query}`);
+    return res.data;
   }
 };

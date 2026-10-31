@@ -3,14 +3,15 @@ import type { CropListing, UserProfile, CropCategory, TransportOption } from '..
 import { 
   Sprout, Search, Sparkles, ShieldCheck, Truck, CheckCircle2, 
   LayoutDashboard, User, ShoppingBag, MessageSquare, CreditCard, 
-  Bell, Settings, LogOut, ArrowRight, Construction,
-  AlertTriangle, SlidersHorizontal, Clock, Bot, TrendingUp
+  Bell, Settings, LogOut, ArrowRight, Construction, BarChart2,
+  AlertTriangle, SlidersHorizontal, Clock, Bot, TrendingUp, Cpu, CloudSun
 } from 'lucide-react';
 import { LogisticsHub } from './LogisticsHub';
 import { LiveTransportMap } from './LiveTransportMap';
 import { useTranslation } from 'react-i18next';
 import { LanguageSelector } from './LanguageSelector';
 import { AiAssistantModal } from './AiAssistantModal';
+import { MultiModelGradingModal } from './MultiModelGradingModal';
 
 interface WholesalerPanelProps {
   wholesaler: UserProfile;
@@ -18,7 +19,7 @@ interface WholesalerPanelProps {
   transportOptions: TransportOption[];
   onOpenChatWithFarmer: (farmerName: string) => void;
   onPlaceOrder: (listingId: string, transportId: string, qtyKg: number) => void;
-  onNavigateToRole: (view: 'LANDING' | 'FARMER' | 'WHOLESALER' | 'LOGISTICS' | 'SANDBOX') => void;
+  onNavigateToRole: (view: 'LANDING' | 'FARMER' | 'WHOLESALER' | 'LOGISTICS' | 'SANDBOX' | 'MARKET') => void;
 }
 
 export const WholesalerPanel: React.FC<WholesalerPanelProps> = ({
@@ -50,6 +51,7 @@ export const WholesalerPanel: React.FC<WholesalerPanelProps> = ({
   const [selectedTransportId, setSelectedTransportId] = useState<string>('trans_02');
   const [orderConfirmed, setOrderConfirmed] = useState(false);
   const [isAiAssistantOpen, setIsAiAssistantOpen] = useState(false);
+  const [isMultiModelOpen, setIsMultiModelOpen] = useState(false);
 
   const filteredListings = listings.filter((crop) => {
     const matchesCat = activeTabCat === 'ALL' || crop.category === activeTabCat;
@@ -91,10 +93,10 @@ export const WholesalerPanel: React.FC<WholesalerPanelProps> = ({
   };
 
   return (
-    <div className="min-h-screen flex bg-[#f8fafc]">
+    <div className="h-screen w-screen overflow-hidden flex bg-[#f8fafc]">
       
-      {/* Left Sidebar matching exact Screenshot 3 (#f97316 Orange) */}
-      <aside className="w-64 bg-[#f97316] text-white flex flex-col justify-between p-5 shrink-0 hidden md:flex min-h-screen shadow-xl z-20">
+      {/* Left Sidebar (#f97316 Orange) */}
+      <aside className="w-64 h-screen bg-[#f97316] text-white flex flex-col justify-between p-5 shrink-0 hidden md:flex sticky top-0 overflow-y-auto shadow-xl z-20 select-none">
         <div className="space-y-6">
           {/* Logo + Subtitle */}
           <div>
@@ -182,6 +184,24 @@ export const WholesalerPanel: React.FC<WholesalerPanelProps> = ({
               <CreditCard className="w-4 h-4" />
               <span>{t('nav.payments')}</span>
             </button>
+
+            <button
+              onClick={() => onNavigateToRole('MARKET')}
+              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold text-orange-100 hover:bg-white/10 hover:text-white transition-all"
+            >
+              <BarChart2 className="w-4 h-4" />
+              <span>Live Mandi Rates</span>
+              <span className="ml-auto text-[9px] px-1.5 py-0.5 bg-green-500/30 text-green-300 rounded-full font-bold">LIVE</span>
+            </button>
+
+            <button
+              onClick={() => setIsMultiModelOpen(true)}
+              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold text-orange-100 hover:bg-white/10 hover:text-white transition-all cursor-pointer"
+            >
+              <Cpu className="w-4 h-4 text-amber-200" />
+              <span>YOLOv8 Vision Suite</span>
+              <span className="ml-auto text-[9px] px-1.5 py-0.5 bg-amber-400/30 text-amber-200 rounded-full font-bold">CV</span>
+            </button>
           </nav>
         </div>
 
@@ -234,7 +254,7 @@ export const WholesalerPanel: React.FC<WholesalerPanelProps> = ({
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 overflow-y-auto p-4 sm:p-8 space-y-7">
+      <main className="flex-1 h-screen overflow-y-auto p-4 sm:p-8 space-y-7 relative">
         
         {/* Top Search Bar & Switcher matching exact Screenshot 3 */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-30">
@@ -450,6 +470,33 @@ export const WholesalerPanel: React.FC<WholesalerPanelProps> = ({
                 </div>
               </>
             )}
+
+        {/* Coastal Transit Decay Advisory Banner */}
+        <div className="rounded-2xl bg-gradient-to-r from-amber-950 via-orange-950 to-amber-900 text-white p-5 flex flex-col sm:flex-row items-center justify-between gap-4 border border-amber-500/30 shadow-md">
+          <div className="flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-2xl bg-white/10 flex items-center justify-center text-amber-300 shrink-0 border border-white/10 shadow-inner">
+              <CloudSun className="w-6 h-6" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h4 className="font-extrabold text-sm text-white">Vashi APMC Destination Decay Advisory</h4>
+                <span className="text-[10px] bg-red-500/30 text-red-200 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider border border-red-400/30">
+                  HIGH HUMIDITY (82%)
+                </span>
+              </div>
+              <p className="text-xs text-orange-100/90 mt-1 font-medium leading-relaxed">
+                Coastal humidity at Mumbai Vashi APMC elevates fungal spoilage. Inbound Category C tomato trucks must verify ventilated tarpaulin transport and 100% upfront driver advance.
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => setIsMultiModelOpen(true)}
+            className="bg-amber-400 hover:bg-amber-300 text-gray-950 text-xs font-black px-4 py-2.5 rounded-xl transition-all shadow shrink-0 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <Cpu className="w-4 h-4 text-gray-950" />
+            <span>Verify YOLOv8 Vision</span>
+          </button>
+        </div>
 
         {/* Yellow/Cream Recommendation Card (`✨ AI Logistics Engine`) */}
         <div className="rounded-2xl bg-[#fffbeb] border border-[#fef08a] p-6 shadow-sm space-y-4">
@@ -996,6 +1043,12 @@ export const WholesalerPanel: React.FC<WholesalerPanelProps> = ({
         isOpen={isAiAssistantOpen} 
         onClose={() => setIsAiAssistantOpen(false)}
         role="WHOLESALER"
+      />
+
+      {/* Multi-Model YOLOv8 Computer Vision Modal */}
+      <MultiModelGradingModal
+        isOpen={isMultiModelOpen}
+        onClose={() => setIsMultiModelOpen(false)}
       />
 
     </div>

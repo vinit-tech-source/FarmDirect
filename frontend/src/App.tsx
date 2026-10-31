@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { LandingPage } from './components/LandingPage';
+import { AuthPage } from './components/AuthPage';
 import { FarmerPanel } from './components/FarmerPanel';
 import { WholesalerPanel } from './components/WholesalerPanel';
 import { LogisticsHub } from './components/LogisticsHub';
 import { FreshnessSandbox } from './components/FreshnessSandbox';
 import { ChatModal } from './components/ChatModal';
+import { MarketRatesDashboard } from './components/MarketRatesDashboard';
 import { mockFarmer, mockWholesaler, mockListings, mockTransportOptions, initialChatMessages } from './mockData';
 import type { CropListing, ChatMessage } from './types';
 import { Cpu, Globe } from 'lucide-react';
@@ -12,7 +14,78 @@ import './index.css';
 import { api } from './api';
 
 export const App: React.FC = () => {
-  const [currentRoleView, setCurrentRoleView] = useState<'LANDING' | 'FARMER' | 'WHOLESALER' | 'LOGISTICS' | 'SANDBOX'>('LANDING');
+  const [currentUser, setCurrentUser] = useState<{
+    name: string;
+    phone: string;
+    role: 'FARMER' | 'WHOLESALER' | 'LOGISTICS';
+    location: string;
+  } | null>(() => {
+    try {
+      const saved = sessionStorage.getItem('farmdirect_user');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  const [authInitialRole, setAuthInitialRole] = useState<'FARMER' | 'WHOLESALER' | 'LOGISTICS'>('FARMER');
+  const [authInitialMode, setAuthInitialMode] = useState<'LOGIN' | 'SIGNUP'>('LOGIN');
+
+  const [currentRoleView, setCurrentRoleView] = useState<'LANDING' | 'AUTH' | 'FARMER' | 'WHOLESALER' | 'LOGISTICS' | 'SANDBOX' | 'MARKET'>('LANDING');
+  const [previousRoleView, setPreviousRoleView] = useState<'LANDING' | 'FARMER' | 'WHOLESALER' | 'LOGISTICS' | 'SANDBOX'>('FARMER');
+
+  const handleOpenAuth = (role: 'FARMER' | 'WHOLESALER' | 'LOGISTICS' = 'FARMER', mode: 'LOGIN' | 'SIGNUP' = 'LOGIN') => {
+    setAuthInitialRole(role);
+    setAuthInitialMode(mode);
+    setCurrentRoleView('AUTH');
+  };
+
+  const handleLoginSuccess = (user: {
+    name: string;
+    phone: string;
+    role: 'FARMER' | 'WHOLESALER' | 'LOGISTICS';
+    location: string;
+  }) => {
+    setCurrentUser(user);
+    try {
+      sessionStorage.setItem('farmdirect_user', JSON.stringify(user));
+    } catch (e) {
+      console.error(e);
+    }
+    setCurrentRoleView(user.role);
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+    try {
+      sessionStorage.removeItem('farmdirect_user');
+    } catch (e) {
+      console.error(e);
+    }
+    setCurrentRoleView('LANDING');
+  };
+
+  const handleNavigateToRole = (view: 'LANDING' | 'AUTH' | 'FARMER' | 'WHOLESALER' | 'LOGISTICS' | 'SANDBOX' | 'MARKET') => {
+    if (view === 'LANDING') {
+      setCurrentRoleView('LANDING');
+      return;
+    }
+
+    // Block entry without login for protected portals
+    if (view === 'FARMER' || view === 'WHOLESALER' || view === 'LOGISTICS') {
+      if (!currentUser) {
+        handleOpenAuth(view, 'LOGIN');
+        return;
+      }
+    }
+
+    if (view === 'MARKET' || view === 'SANDBOX') {
+      if (currentRoleView !== 'MARKET' && currentRoleView !== 'SANDBOX') {
+        setPreviousRoleView(currentRoleView === 'LANDING' ? 'FARMER' : currentRoleView);
+      }
+    }
+    setCurrentRoleView(view);
+  };
   const [listings, setListings] = useState<CropListing[]>(mockListings);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>(initialChatMessages);
   const [isChatOpen, setIsChatOpen] = useState(false);
@@ -121,69 +194,128 @@ export const App: React.FC = () => {
       {/* Main View Orchestration */}
       <div className="flex-1">
         {currentRoleView === 'LANDING' && (
-          <LandingPage onSelectRole={(role) => setCurrentRoleView(role)} />
+          <LandingPage 
+            onOpenAuth={handleOpenAuth}
+            onSelectRole={handleNavigateToRole}
+            currentUser={currentUser}
+            onLogout={handleLogout}
+          />
+        )}
+
+        {currentRoleView === 'AUTH' && (
+          <AuthPage
+            initialRole={authInitialRole}
+            initialMode={authInitialMode}
+            onBackToHome={() => setCurrentRoleView('LANDING')}
+            onLoginSuccess={handleLoginSuccess}
+          />
         )}
 
         {currentRoleView === 'FARMER' && (
           <FarmerPanel
-            farmer={mockFarmer}
+            farmer={currentUser && currentUser.role === 'FARMER' ? {
+              ...mockFarmer,
+              name: currentUser.name,
+              phone: currentUser.phone,
+              location: currentUser.location || mockFarmer.location
+            } : mockFarmer}
             listings={listings}
             onAddListing={handleAddListing}
             showRingAlert={showRingAlert}
             onAcceptRingAlert={handleAcceptRingAlert}
             onTriggerSimulatedAlert={handleTriggerSimulatedAlert}
-            onNavigateToRole={(view) => setCurrentRoleView(view)}
+            onNavigateToRole={(role) => {
+              if (role === 'LANDING') handleLogout();
+              else handleNavigateToRole(role);
+            }}
             onOpenChats={() => {
               setChatRole('FARMER');
               setIsChatOpen(true);
             }}
+            chatMessages={chatMessages}
+            onSendMessage={handleSendMessage}
           />
         )}
 
         {currentRoleView === 'WHOLESALER' && (
           <WholesalerPanel
-            wholesaler={mockWholesaler}
+            wholesaler={currentUser && currentUser.role === 'WHOLESALER' ? {
+              ...mockWholesaler,
+              name: currentUser.name,
+              phone: currentUser.phone,
+              location: currentUser.location || mockWholesaler.location
+            } : mockWholesaler}
             listings={listings}
             transportOptions={mockTransportOptions}
             onOpenChatWithFarmer={handleOpenChatFromWholesaler}
             onPlaceOrder={handlePlaceOrder}
-            onNavigateToRole={(view) => setCurrentRoleView(view)}
+            onNavigateToRole={(role) => {
+              if (role === 'LANDING') handleLogout();
+              else handleNavigateToRole(role);
+            }}
           />
         )}
 
         {currentRoleView === 'LOGISTICS' && (
-          <LogisticsHub onNavigateToRole={(view) => setCurrentRoleView(view)} />
+          <div className="min-h-screen bg-[#f8fafc]">
+            <header className="sticky top-0 z-40 bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between shadow-xs">
+              <button
+                onClick={() => setCurrentRoleView(previousRoleView === 'LANDING' ? 'LANDING' : previousRoleView)}
+                className="text-xs font-black bg-slate-100 hover:bg-slate-200 px-4 py-2 rounded-xl text-slate-800 border border-slate-200 transition-colors cursor-pointer"
+              >
+                &larr; Back to {previousRoleView === 'LANDING' ? 'Home' : previousRoleView === 'WHOLESALER' ? 'Wholesaler Panel' : 'Farmer Panel'}
+              </button>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-slate-500">FarmDirect Transport Network</span>
+              </div>
+            </header>
+            <div className="p-6 max-w-7xl mx-auto">
+              <LogisticsHub onNavigateToRole={handleNavigateToRole} isEmbedded={true} />
+            </div>
+          </div>
+        )}
+
+        {currentRoleView === 'MARKET' && (
+          <MarketRatesDashboard
+            onNavigateBack={() => setCurrentRoleView(previousRoleView === 'LANDING' ? 'FARMER' : previousRoleView)}
+            onNavigateToRole={handleNavigateToRole}
+            previousRole={previousRoleView}
+          />
         )}
 
         {currentRoleView === 'SANDBOX' && (
-          <div>
-            <div className="bg-slate-900 text-white py-4 px-6 flex items-center justify-between border-b border-slate-800">
+          <div className="min-h-screen bg-[#f8fafc]">
+            <div className="bg-white text-slate-800 py-3.5 px-6 flex items-center justify-between border-b border-slate-200 shadow-xs">
               <button
-                onClick={() => setCurrentRoleView('LANDING')}
-                className="text-xs font-bold bg-slate-800 hover:bg-slate-700 px-4 py-2 rounded-lg text-slate-200"
+                onClick={() => setCurrentRoleView(previousRoleView === 'LANDING' ? 'FARMER' : previousRoleView)}
+                className="text-xs font-black bg-slate-100 hover:bg-slate-200 px-4 py-2 rounded-xl text-slate-800 border border-slate-200 transition-colors cursor-pointer"
               >
-                &larr; Back to Dashboard
+                &larr; Back to {previousRoleView === 'WHOLESALER' ? 'Wholesaler Panel' : 'Farmer Panel'}
               </button>
               <div className="flex items-center gap-3">
                 <a
                   href="/AgriConnect_Product_Blueprint.html"
                   target="_blank"
                   rel="noreferrer"
-                  className="text-xs font-bold text-green-400 hover:underline flex items-center gap-1"
+                  className="text-xs font-bold text-emerald-700 hover:underline flex items-center gap-1 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200"
                 >
-                  <Globe className="w-3.5 h-3.5" /> Product Blueprint HTML
+                  <Globe className="w-3.5 h-3.5 text-[#16532b]" /> Product Blueprint HTML
                 </a>
                 <a
                   href="/AgriConnect_Tech_Stack_Synopsis.html"
                   target="_blank"
                   rel="noreferrer"
-                  className="text-xs font-bold text-blue-400 hover:underline flex items-center gap-1"
+                  className="text-xs font-bold text-blue-700 hover:underline flex items-center gap-1 bg-blue-50 px-3 py-1.5 rounded-lg border border-blue-200"
                 >
-                  <Cpu className="w-3.5 h-3.5" /> Tech Stack Synopsis
+                  <Cpu className="w-3.5 h-3.5 text-blue-600" /> Tech Stack Synopsis
                 </a>
               </div>
             </div>
-            <FreshnessSandbox />
+            <div className="p-6 max-w-7xl mx-auto">
+              <FreshnessSandbox
+                onNavigateBack={() => setCurrentRoleView(previousRoleView === 'LANDING' ? 'FARMER' : previousRoleView)}
+              />
+            </div>
           </div>
         )}
       </div>

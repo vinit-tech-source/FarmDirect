@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import type { CropListing, UserProfile, CropCategory } from '../types';
+import type { CropListing, UserProfile, CropCategory, ChatMessage } from '../types';
 import { 
   Sprout, PlusCircle, Sparkles, CheckCircle2, PhoneCall, Clock, 
   Camera, Cpu, LayoutDashboard, User, ListPlus, Package, MessageSquare, Truck, 
   Wallet, Bell, Settings, LogOut, TrendingUp, Eye, Landmark, Bot, Construction,
-  AlertTriangle, AlertCircle, BarChart2
+  AlertTriangle, AlertCircle, BarChart2, FlaskConical, ShieldCheck, GitFork, MapPin
 } from 'lucide-react';
 import { SubsidyWizard } from './SubsidyWizard';
 import { LogisticsHub } from './LogisticsHub';
@@ -12,6 +12,16 @@ import { useTranslation } from 'react-i18next';
 import { LanguageSelector } from './LanguageSelector';
 import { AiAssistantModal } from './AiAssistantModal';
 import { MarketRatesView } from './MarketRatesView';
+import { WeatherWidget } from './WeatherWidget';
+import { CropAdvisorView } from './CropAdvisorView';
+import { SoilGuidanceView } from './SoilGuidanceView';
+import { DiseasePredictorView } from './DiseasePredictorView';
+import { Yolov8SuiteView } from './Yolov8SuiteView';
+import { CropMitigationFlowchartView } from './CropMitigationFlowchartView';
+import { NearbyMarketsView } from './NearbyMarketsView';
+import { ListCropView } from './ListCropView';
+import { ChatView } from './ChatView';
+import { FreshnessSandbox } from './FreshnessSandbox';
 
 interface FarmerPanelProps {
   farmer: UserProfile;
@@ -20,8 +30,10 @@ interface FarmerPanelProps {
   showRingAlert: boolean;
   onAcceptRingAlert: () => void;
   onTriggerSimulatedAlert: () => void;
-  onNavigateToRole: (view: 'LANDING' | 'FARMER' | 'WHOLESALER' | 'LOGISTICS' | 'SANDBOX') => void;
+  onNavigateToRole: (view: 'LANDING' | 'FARMER' | 'WHOLESALER' | 'LOGISTICS' | 'SANDBOX' | 'MARKET') => void;
   onOpenChats: () => void;
+  chatMessages?: ChatMessage[];
+  onSendMessage?: (text: string, role: 'FARMER' | 'WHOLESALER' | 'SYSTEM') => void;
 }
 
 export const FarmerPanel: React.FC<FarmerPanelProps> = ({
@@ -32,17 +44,28 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
   onAcceptRingAlert,
   onTriggerSimulatedAlert,
   onNavigateToRole,
-  onOpenChats
+  onOpenChats,
+  chatMessages,
+  onSendMessage
 }) => {
   const { t } = useTranslation();
-  const [activeNav, setActiveNav] = useState<'DASHBOARD' | 'PROFILE' | 'LISTINGS' | 'SUBSIDIES' | 'EARNINGS' | 'NOTIFICATIONS' | 'LOGISTICS' | 'MARKET_RATES'>('DASHBOARD');
+  const [activeNav, setActiveNav] = useState<
+    'DASHBOARD' | 'PROFILE' | 'LISTINGS' | 'SUBSIDIES' | 'EARNINGS' | 'NOTIFICATIONS' | 'LOGISTICS' | 'MARKET_RATES' |
+    'CROP_ADVISOR' | 'SOIL_GUIDANCE' | 'DISEASE_PREDICTOR' | 'YOLOV8_SUITE' | 'FLOWCHART' | 'NEARBY_MARKETS' | 'LIST_CROP' |
+    'CHATS' | 'SANDBOX'
+  >('DASHBOARD');
   const [isProfileComplete, setIsProfileComplete] = useState(true);
   const [showProfileWarning, setShowProfileWarning] = useState(false);
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [isAiAssistantOpen, setIsAiAssistantOpen] = useState(false);
+  const [selectedMitigationCrop, setSelectedMitigationCrop] = useState<{
+    cropName: string;
+    f0Score: number;
+    category: string;
+    hoursSinceHarvest: number;
+  } | undefined>(undefined);
   const [title, setTitle] = useState('Red Tomatoes');
   const [variety, setVariety] = useState('Desi Variety • 500 kg');
-  const [category, setCategory] = useState<CropCategory | ''>('');
+  const [category, setCategory] = useState<CropCategory | ''>('CAT_C');
   const [stockKg, setStockKg] = useState(500);
   const [askingPrice, setAskingPrice] = useState(18.00);
   const [mandiPrice, setMandiPrice] = useState(16.00);
@@ -57,7 +80,14 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [formStep, setFormStep] = useState(1);
 
-  const farmerListings = listings.filter(l => l.farmerId === farmer.id);
+  const farmerListings = listings.filter(l => 
+    l.farmerId === farmer.id || 
+    l.farmerId === 'farmer_01' || 
+    l.farmerName === farmer.name ||
+    l.farmerId === 'f1' ||
+    l.farmerId === 'f2'
+  );
+  const displayListings = farmerListings.length > 0 ? farmerListings : listings.slice(0, 3);
 
   const handleRunAiCheck = () => {
     setAiAnalyzing(true);
@@ -98,14 +128,15 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
     if (selectedFile || aiAnalyzing || aiAnalyzedDone) {
       if (window.confirm(t('farmer.confirm_cancel', 'Are you sure you want to cancel? Your uploaded photo and analysis will be lost.'))) {
         resetModalState();
+        setActiveNav('DASHBOARD');
       }
     } else {
       resetModalState();
+      setActiveNav('DASHBOARD');
     }
   };
 
   const resetModalState = () => {
-    setIsModalOpen(false);
     setSelectedFile(null);
     setAiAnalyzing(false);
     setAiAnalyzedDone(false);
@@ -128,33 +159,34 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
       farmerId: farmer.id,
       farmerName: farmer.name,
       farmerLocation: farmer.location,
-      distanceKm: 160,
+      distanceKm: 12,
       title: title,
       variety: variety,
-      category: category,
+      category: (category || 'CAT_C') as CropCategory,
       stockKg: Number(stockKg),
       askingPricePerKg: Number(askingPrice),
       mandiBenchmarkPrice: Number(mandiPrice),
       aiSuggestedPrice: aiAnalyzedDone ? computedSuggestedPrice : Number(askingPrice),
       harvestTimestamp: 'Just Now (Harvested today)',
-      initialQualityF0: aiAnalyzedDone ? computedF0 : 94,
-      currentFreshnessScore: aiAnalyzedDone ? computedF0 : 94,
+      initialQualityF0: aiAnalyzedDone ? computedF0 : 95,
+      currentFreshnessScore: aiAnalyzedDone ? computedF0 : 95,
       predictedShelfLifeHours: aiAnalyzedDone ? computedShelfLife : 48,
       conditionLabel: 'OPTIMAL',
       grade: 'Grade A (Premium)',
-      imageUrl: 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=800&q=80',
+      imageUrl: selectedFile ? URL.createObjectURL(selectedFile) : 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=800&q=80',
       views: 1,
       activeRequests: 0
     };
     onAddListing(newCrop);
     resetModalState();
+    setActiveNav('LISTINGS');
   };
 
   return (
-    <div className="min-h-screen flex bg-[#f8fafc]">
+    <div className="h-screen w-screen overflow-hidden flex bg-[#f8fafc]">
       
       {/* Left Sidebar matching exact Screenshot 2 (#16532b Dark Green) */}
-      <aside className="w-64 bg-[#16532b] text-white flex flex-col justify-between p-5 shrink-0 hidden md:flex min-h-screen shadow-xl z-20">
+      <aside className="w-64 h-screen bg-[#16532b] text-white flex flex-col justify-between p-5 shrink-0 hidden md:flex shadow-xl z-20 sticky top-0 overflow-y-auto select-none">
         <div className="space-y-6">
           {/* Logo + Subtitle */}
           <div>
@@ -202,10 +234,15 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
                   setShowProfileWarning(true);
                   setTimeout(() => setShowProfileWarning(false), 4000);
                 } else {
-                  setIsModalOpen(true);
+                  resetModalState();
+                  setActiveNav('LIST_CROP');
                 }
               }}
-              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-green-100 hover:bg-white/10 hover:text-white transition-all"
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
+                activeNav === 'LIST_CROP'
+                  ? 'bg-[#1d6a38] text-white shadow-md border border-white/10'
+                  : 'text-green-100 hover:bg-white/10 hover:text-white font-medium'
+              }`}
             >
               <ListPlus className="w-4 h-4" />
               <span>{t('farmer.nav_list_crop', 'List Crop')}</span>
@@ -233,6 +270,82 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
             >
               <BarChart2 className="w-4 h-4" />
               <span>{t('farmer.nav_market_rates', 'Live Rates')}</span>
+              <span className="ml-auto text-[9px] px-1.5 py-0.5 bg-green-500/30 text-green-300 rounded-full font-bold">LIVE</span>
+            </button>
+
+            <button
+              onClick={() => setActiveNav('CROP_ADVISOR')}
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
+                activeNav === 'CROP_ADVISOR'
+                  ? 'bg-[#1d6a38] text-white shadow-md border border-white/10'
+                  : 'text-green-100 hover:bg-white/10 hover:text-white font-medium'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <Sparkles className="w-4 h-4 text-emerald-300" />
+                <span>Crop Advisor</span>
+              </div>
+              <span className="text-[9px] px-1.5 py-0.5 bg-emerald-400/30 text-emerald-200 rounded-full font-bold">AI</span>
+            </button>
+
+            <button
+              onClick={() => setActiveNav('SOIL_GUIDANCE')}
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
+                activeNav === 'SOIL_GUIDANCE'
+                  ? 'bg-[#1d6a38] text-white shadow-md border border-white/10'
+                  : 'text-green-100 hover:bg-white/10 hover:text-white font-medium'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <FlaskConical className="w-4 h-4 text-emerald-300" />
+                <span>Soil & Fertilizers</span>
+              </div>
+              <span className="text-[9px] px-1.5 py-0.5 bg-emerald-400/30 text-emerald-200 rounded-full font-bold">NPK</span>
+            </button>
+
+            <button
+              onClick={() => setActiveNav('DISEASE_PREDICTOR')}
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
+                activeNav === 'DISEASE_PREDICTOR'
+                  ? 'bg-[#1d6a38] text-white shadow-md border border-white/10'
+                  : 'text-green-100 hover:bg-white/10 hover:text-white font-medium'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <ShieldCheck className="w-4 h-4 text-emerald-300" />
+                <span>Disease Predictor</span>
+              </div>
+              <span className="text-[9px] px-1.5 py-0.5 bg-rose-500/30 text-rose-200 rounded-full font-bold">AI</span>
+            </button>
+
+            <button
+              onClick={() => setActiveNav('YOLOV8_SUITE')}
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
+                activeNav === 'YOLOV8_SUITE'
+                  ? 'bg-[#1d6a38] text-white shadow-md border border-white/10'
+                  : 'text-green-100 hover:bg-white/10 hover:text-white font-medium'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <Cpu className="w-4 h-4 text-emerald-300" />
+                <span>YOLOv8 Suite</span>
+              </div>
+              <span className="text-[9px] px-1.5 py-0.5 bg-amber-400/30 text-amber-200 rounded-full font-bold">CV</span>
+            </button>
+
+            <button
+              onClick={() => setActiveNav('FLOWCHART')}
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
+                activeNav === 'FLOWCHART'
+                  ? 'bg-[#1d6a38] text-white shadow-md border border-white/10'
+                  : 'text-green-100 hover:bg-white/10 hover:text-white font-medium'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <GitFork className="w-4 h-4 text-emerald-300" />
+                <span>Fallback Flowchart</span>
+              </div>
+              <span className="text-[9px] px-1.5 py-0.5 bg-amber-400/30 text-amber-200 rounded-full font-bold">VIVA</span>
             </button>
 
             <button
@@ -248,8 +361,12 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
             </button>
 
             <button
-              onClick={onOpenChats}
-              className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-green-100 hover:bg-white/10 hover:text-white transition-all"
+              onClick={() => setActiveNav('CHATS')}
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
+                activeNav === 'CHATS'
+                  ? 'bg-[#1d6a38] text-white shadow-md border border-white/10'
+                  : 'text-green-100 hover:bg-white/10 hover:text-white font-medium'
+              }`}
             >
               <div className="flex items-center gap-3">
                 <MessageSquare className="w-4 h-4" />
@@ -306,8 +423,12 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
             </button>
 
             <button 
-              onClick={() => onNavigateToRole('SANDBOX')}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-yellow-300 hover:bg-white/10 transition-all"
+              onClick={() => setActiveNav('SANDBOX')}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                activeNav === 'SANDBOX'
+                  ? 'bg-white/20 text-white shadow-sm'
+                  : 'text-yellow-300 hover:bg-white/10 hover:text-white font-medium'
+              }`}
             >
               <Settings className="w-4 h-4" />
               <span>{t('landing.sandbox_btn', 'AI Routing Sandbox')}</span>
@@ -339,7 +460,7 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 overflow-y-auto bg-[#f8fafc] p-6 lg:p-10 relative">
+      <main className="flex-1 h-screen overflow-y-auto bg-[#f8fafc] p-6 lg:p-8 space-y-6 relative">
         
         {activeNav === 'SUBSIDIES' ? (
           <div className="animate-fade-in-up">
@@ -351,6 +472,65 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
           </div>
         ) : activeNav === 'MARKET_RATES' ? (
           <MarketRatesView />
+        ) : activeNav === 'CROP_ADVISOR' ? (
+          <CropAdvisorView onQuickListCrop={(name, cat, price) => {
+            setTitle(name);
+            setCategory(cat === 'A' ? 'CAT_A' : cat === 'B' ? 'CAT_B' : 'CAT_C');
+            setAskingPrice(price);
+            setComputedSuggestedPrice(price);
+            resetModalState();
+            setActiveNav('LIST_CROP');
+          }} />
+        ) : activeNav === 'SOIL_GUIDANCE' ? (
+          <SoilGuidanceView />
+        ) : activeNav === 'DISEASE_PREDICTOR' ? (
+          <DiseasePredictorView />
+        ) : activeNav === 'YOLOV8_SUITE' ? (
+          <Yolov8SuiteView onApplyGrade={(sample) => {
+            setTitle(sample.cropName);
+            setCategory(sample.category);
+            setAskingPrice(sample.suggestedPrice);
+            setComputedSuggestedPrice(sample.suggestedPrice);
+            setComputedF0(sample.expectedF0);
+            setAiAnalyzedDone(true);
+            resetModalState();
+            setActiveNav('LIST_CROP');
+          }} />
+        ) : activeNav === 'FLOWCHART' ? (
+          <CropMitigationFlowchartView
+            onOpenNearbyMarkets={() => setActiveNav('NEARBY_MARKETS')}
+            targetCrop={selectedMitigationCrop}
+          />
+        ) : activeNav === 'NEARBY_MARKETS' ? (
+          <NearbyMarketsView />
+        ) : activeNav === 'CHATS' ? (
+          <ChatView
+            messages={chatMessages || []}
+            onSendMessage={onSendMessage || (() => {})}
+            activeRole="FARMER"
+            onNavigateBack={() => setActiveNav('DASHBOARD')}
+          />
+        ) : activeNav === 'SANDBOX' ? (
+          <FreshnessSandbox
+            onNavigateBack={() => setActiveNav('DASHBOARD')}
+          />
+        ) : activeNav === 'LIST_CROP' ? (
+          <ListCropView
+            farmer={farmer}
+            mandiPrice={mandiPrice}
+            initialTitle={title}
+            initialVariety={variety}
+            initialCategory={category}
+            initialAskingPrice={askingPrice}
+            initialF0={computedF0}
+            onCancel={() => setActiveNav('DASHBOARD')}
+            onSubmit={(newCrop) => {
+              onAddListing(newCrop);
+              resetModalState();
+              setActiveNav('LISTINGS');
+            }}
+            onNavigateToYoloSuite={() => setActiveNav('YOLOV8_SUITE')}
+          />
         ) : activeNav === 'PROFILE' ? (
           <div className="max-w-4xl mx-auto space-y-10 animate-fade-in-up">
             <div className="flex items-center gap-5 border-b border-gray-200 pb-6 mb-8">
@@ -419,268 +599,419 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
             </div>
           </div>
         ) : activeNav === 'DASHBOARD' ? (
-          <>
-            <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900">
-                {t('farmer.good_morning', { name: 'Ramesh' })} <span className="text-2xl">👋</span>
-              </h1>
-              <div className="self-end sm:self-auto shadow-sm rounded-xl overflow-hidden bg-white">
-                <LanguageSelector />
-              </div>
-            </div>
+          <div className="space-y-6 animate-fade-in pb-12">
             
-            {showRingAlert && (
-          <div className="ui-card p-6 bg-gradient-to-r from-orange-900 via-red-900 to-orange-950 text-white ring-alert border-2 border-orange-500 shadow-2xl animate-bounce">
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+            {/* 1. TOP HEADER & WELCOME STRIP */}
+            <div className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-full bg-orange-500/30 border border-orange-400 flex items-center justify-center animate-ping">
-                  <PhoneCall className="w-7 h-7 text-orange-300" />
+                <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 text-[#16532b] flex items-center justify-center shrink-0 text-3xl shadow-xs">
+                  🌾
                 </div>
                 <div>
-                  <span className="bg-orange-500 text-white text-xs px-2.5 py-0.5 rounded font-extrabold uppercase tracking-wider">
-                    🚨 Incoming Live Buy Request!
-                  </span>
-                  <h3 className="text-xl font-bold text-white mt-1">
-                    Wholesaler Amit Agarwal (`Vashi APMC, Mumbai`) sent a buy offer!
-                  </h3>
-                  <p className="text-orange-200 text-sm mt-0.5">
-                    Requested Batch: <strong>500 kg Desi Red Tomatoes</strong> @ ₹16.00/kg • 50/50 Transport Split (`Model 2 Local Tempo`)
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+                      Namaste, Ramesh Patel 👋
+                    </h1>
+                    <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200">
+                      Verified Kisan
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 font-medium mt-1">
+                    Nashik District, Maharashtra • 5 Acres Cultivation • FarmDirect Direct-Wholesale Network
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-3">
+
+              <div className="flex items-center gap-3 flex-wrap">
+                <button
+                  onClick={() => {
+                    resetModalState();
+                    setActiveNav('LIST_CROP');
+                  }}
+                  className="bg-[#16532b] hover:bg-green-800 text-white font-black text-xs px-5 py-3 rounded-xl shadow-sm transition-all flex items-center gap-2 cursor-pointer"
+                >
+                  <PlusCircle className="w-4 h-4" />
+                  <span>List New Harvest</span>
+                </button>
+                <LanguageSelector />
+              </div>
+            </div>
+
+            {/* 2. INCOMING RING ALERT (High Priority Buy Offer) */}
+            {showRingAlert && (
+              <div className="bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-slate-950 p-5 rounded-2xl border-2 border-amber-300 shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4 animate-bounce">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-xl bg-white/30 backdrop-blur-sm border border-white/40 flex items-center justify-center shrink-0">
+                    <PhoneCall className="w-6 h-6 text-slate-950 animate-ping" />
+                  </div>
+                  <div>
+                    <span className="bg-slate-950 text-amber-300 text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-wider">
+                      🚨 Live Wholesaler Buy Offer!
+                    </span>
+                    <h3 className="text-base font-black text-slate-950 mt-0.5">
+                      Wholesaler Amit Agarwal (Vashi APMC, Mumbai) sent an active buy offer!
+                    </h3>
+                    <p className="text-xs font-bold text-slate-900 mt-0.5">
+                      Batch: 500 kg Desi Red Tomatoes @ ₹16.00/kg • 50/50 Shared Freight Split (Model 2 Tempo)
+                    </p>
+                  </div>
+                </div>
                 <button
                   onClick={onAcceptRingAlert}
-                  className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white font-extrabold px-6 py-3 rounded-xl shadow-lg transition-transform transform hover:scale-105 flex items-center gap-2 text-sm"
+                  className="bg-slate-950 hover:bg-slate-900 text-white font-black px-6 py-2.5 rounded-xl shadow-md transition-all text-xs flex items-center gap-2 shrink-0 cursor-pointer"
                 >
-                  <PhoneCall className="w-4 h-4" />
-                  Accept & Open Negotiation Chat
+                  <PhoneCall className="w-4 h-4 text-emerald-400" />
+                  <span>Accept & Open Chat</span>
                 </button>
               </div>
-            </div>
-          </div>
-        )}
+            )}
 
-        {/* 4 Metric Cards exactly matching Screenshot 2 */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          <div className="ui-card p-6 border-l-4 border-l-green-600 flex flex-col justify-between">
-            <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">{t('farmer.metric_active_listings', 'Active Listings')}</p>
-            <div className="text-3xl font-extrabold text-gray-900 mt-2">{farmerListings.length}</div>
-          </div>
+            {/* 3. TOP 4 KEY OPERATIONAL METRICS */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs flex flex-col justify-between">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-black text-slate-500 uppercase tracking-wider">Total Sales (Month)</span>
+                  <div className="w-8 h-8 rounded-xl bg-emerald-50 text-[#16532b] flex items-center justify-center font-bold text-sm">₹</div>
+                </div>
+                <div className="mt-3">
+                  <div className="text-2xl font-black text-slate-900 font-mono">₹42,500</div>
+                  <div className="flex items-center gap-1.5 text-xs text-emerald-700 font-bold mt-1">
+                    <TrendingUp className="w-3.5 h-3.5" />
+                    <span>+12% vs last month</span>
+                  </div>
+                </div>
+              </div>
 
-          <div className="ui-card p-6 border-l-4 border-l-green-500 flex flex-col justify-between">
-            <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">{t('farmer.metric_earned_month', 'Earned This Month')}</p>
-            <div className="text-3xl font-extrabold text-[#16532b] mt-2">₹42,500</div>
-          </div>
+              <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs flex flex-col justify-between">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-black text-slate-500 uppercase tracking-wider">Active Harvest Lots</span>
+                  <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center font-bold text-sm">
+                    <Package className="w-4 h-4" />
+                  </div>
+                </div>
+                <div className="mt-3">
+                  <div className="text-2xl font-black text-slate-900 font-mono">{displayListings.length} Active Lots</div>
+                  <span className="text-xs text-slate-500 font-medium block mt-1">Directly listed on FarmDirect</span>
+                </div>
+              </div>
 
-          <div className="ui-card p-6 border-l-4 border-l-blue-600 flex flex-col justify-between">
-            <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">{t('farmer.metric_pending_deliveries', 'Pending Deliveries')}</p>
-            <div className="text-3xl font-extrabold text-gray-900 mt-2">1</div>
-          </div>
-
-          <div 
-            onClick={onTriggerSimulatedAlert}
-            className="ui-card p-6 border-l-4 border-l-orange-500 flex flex-col justify-between cursor-pointer hover:bg-orange-50/40 transition-colors"
-            title="Click to simulate an incoming bid call from a Wholesaler"
-          >
-            <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">{t('farmer.metric_incoming_requests', 'Incoming Requests')}</p>
-            <div className="flex items-center gap-2 mt-2">
-              <span className="text-3xl font-extrabold text-gray-900">5</span>
-              <span className="w-3.5 h-3.5 rounded-full bg-orange-500 animate-pulse"></span>
-            </div>
-          </div>
-        </div>
-
-        {/* Banner Row: "Ready to sell?" + "Local Mandi Rates" exactly matching Screenshot 2 */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          
-          {/* Ready to sell banner (`#16532b` green) */}
-          <div className="lg:col-span-2 rounded-2xl bg-gradient-to-r from-[#16532b] to-[#1e7a3f] p-8 text-white shadow-lg flex flex-col justify-between relative overflow-hidden">
-            <div className="absolute -right-10 -bottom-10 opacity-15 pointer-events-none">
-              <Sprout className="w-80 h-80 text-white" />
-            </div>
-            <div className="space-y-3 relative z-10 max-w-lg">
-              <h3 className="text-2xl font-extrabold text-white">{t('farmer.ready_to_sell', 'Ready to sell?')}</h3>
-              <p className="text-sm text-green-100 leading-relaxed font-medium">
-                {t('farmer.ready_desc', 'List your newly harvested crops and instantly reach thousands of buyers across the country.')}
-              </p>
-            </div>
-            <div className="pt-6 relative z-10">
-              <button
-                onClick={() => {
-                  if (!isProfileComplete) {
-                    setActiveNav('PROFILE');
-                    setShowProfileWarning(true);
-                    setTimeout(() => setShowProfileWarning(false), 4000);
-                  } else {
-                    setIsModalOpen(true);
-                  }
-                }}
-                className="bg-white text-[#16532b] hover:bg-green-50 font-extrabold px-6 py-3 rounded-xl shadow-md transition-all flex items-center gap-2 text-sm"
+              <div 
+                onClick={onTriggerSimulatedAlert}
+                className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs flex flex-col justify-between cursor-pointer hover:border-amber-400 transition-all"
+                title="Click to simulate an incoming wholesaler request"
               >
-                <PlusCircle className="w-5 h-5" />
-                <span>{t('farmer.btn_list_new_crop', 'List New Crop')}</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Local Mandi Rates card matching exact UI */}
-          <div className="ui-card hover-lift p-6 flex flex-col justify-between space-y-4">
-            <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
-              <TrendingUp className="w-5 h-5 text-green-600" />
-              <h4 className="font-extrabold text-base text-gray-900">{t('farmer.mandi_rates', 'Local Mandi Rates')}</h4>
-            </div>
-
-            <div className="space-y-3.5 text-sm font-semibold divide-y divide-gray-100">
-              <div className="flex justify-between items-center pt-1">
-                <span className="text-gray-600">{t('farmer.tomato', 'Tomato (Desi)')}</span>
-                <span className="font-extrabold text-gray-900">₹15 - ₹17 / kg</span>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-black text-slate-500 uppercase tracking-wider">Incoming Buyer Bids</span>
+                  <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center font-bold text-sm">
+                    <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
+                  </div>
+                </div>
+                <div className="mt-3">
+                  <div className="text-2xl font-black text-slate-900 font-mono">3 Requests</div>
+                  <span className="text-xs text-amber-700 font-bold block mt-1">1 price negotiation pending</span>
+                </div>
               </div>
-              <div className="flex justify-between items-center pt-2.5">
-                <span className="text-gray-600">{t('farmer.onion', 'Onion (Red)')}</span>
-                <span className="font-extrabold text-gray-900">₹22 - ₹24 / kg</span>
-              </div>
-              <div className="flex justify-between items-center pt-2.5">
-                <span className="text-gray-600">{t('farmer.potato', 'Potato')}</span>
-                <span className="font-extrabold text-gray-900">₹12 - ₹14 / kg</span>
+
+              <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs flex flex-col justify-between">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-black text-slate-500 uppercase tracking-wider">Thermal & Transit Safety</span>
+                  <div className="w-8 h-8 rounded-xl bg-emerald-50 text-[#16532b] flex items-center justify-center font-bold text-sm">
+                    <ShieldCheck className="w-4 h-4" />
+                  </div>
+                </div>
+                <div className="mt-3">
+                  <div className="text-2xl font-black text-emerald-800 font-mono">Grade A Safe</div>
+                  <span className="text-xs text-slate-500 font-medium block mt-1">Nashik: 29°C • 62% Humidity</span>
+                </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 text-xs text-gray-400 pt-2 border-t border-gray-100 font-medium">
-              <Clock className="w-3.5 h-3.5" />
-              <span>{t('farmer.updated_ago', 'Updated 2 hours ago')}</span>
-            </div>
-          </div>
-
-        </div>
-
-        {/* My Active Listings section matching exact Screenshot 2 */}
-        <div className="space-y-5">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xl font-extrabold text-gray-900">{t('farmer.my_active_listings', 'My Active Listings')}</h3>
-            <button 
-              onClick={() => setActiveNav('LISTINGS')}
-              className="text-sm font-extrabold text-[#16532b] hover:underline"
-            >
-              {t('farmer.view_all', 'View all')}
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {farmerListings.slice(0, 3).map((crop) => (
-              <div key={crop.id} className="ui-card hover-lift overflow-hidden flex flex-col justify-between bg-white">
+            {/* 4. AGRONOMY & INTELLIGENCE TOOLS STRIP (4-CARD GRID) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div 
+                onClick={() => setActiveNav('MARKET_RATES')}
+                className="bg-white p-5 rounded-2xl border border-slate-200/90 hover:border-emerald-600 shadow-xs hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between"
+              >
                 <div>
-                  {/* Image Header with exact badges */}
-                  <div className="relative h-48 overflow-hidden bg-gray-100">
-                    <img
-                      src={crop.imageUrl}
-                      alt={crop.title}
-                      className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
-                    />
-                    <div className="absolute bottom-3 left-3">
-                      <span className="bg-white/95 backdrop-blur-md text-red-700 text-[11px] font-extrabold px-2.5 py-1 rounded-md shadow-sm border border-gray-200">
-                        {crop.category === 'CAT_A' ? t('farmer.category_a', 'Category A') : crop.category === 'CAT_B' ? t('farmer.category_b', 'Category B') : t('farmer.category_c', 'Category C')}
-                      </span>
-                    </div>
-                    <div className="absolute top-3 right-3">
-                      <span className="bg-white/95 backdrop-blur-md text-green-700 text-[11px] font-extrabold px-2.5 py-1 rounded-md shadow-sm border border-green-200 flex items-center gap-1">
-                        <span className="w-2 h-2 rounded-full bg-green-500"></span>
-                        {t('farmer.fresh_score', { score: crop.currentFreshnessScore, defaultValue: `${crop.currentFreshnessScore}% Fresh` })}
-                      </span>
-                    </div>
+                  <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#16532b] border border-emerald-200 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+                    <BarChart2 className="w-5 h-5" />
                   </div>
+                  <h4 className="font-black text-sm text-slate-900">Live Mandi Rates</h4>
+                  <p className="text-xs text-slate-500 mt-1 font-medium">Agmarknet & eNAM official auction rates across 15 national mandis.</p>
+                </div>
+                <span className="text-xs font-black text-[#16532b] flex items-center gap-1 mt-4">
+                  View Rates &rarr;
+                </span>
+              </div>
 
-                  {/* Body Content */}
-                  <div className="p-5 space-y-4">
-                    <div className="flex items-baseline justify-between">
+              <div 
+                onClick={() => setActiveNav('CROP_ADVISOR')}
+                className="bg-white p-5 rounded-2xl border border-slate-200/90 hover:border-emerald-600 shadow-xs hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between"
+              >
+                <div>
+                  <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#16532b] border border-emerald-200 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+                    <Sparkles className="w-5 h-5" />
+                  </div>
+                  <h4 className="font-black text-sm text-slate-900">AI Crop Advisor</h4>
+                  <p className="text-xs text-slate-500 mt-1 font-medium">Seasonality, soil chemistry & wholesale demand net profit projections.</p>
+                </div>
+                <span className="text-xs font-black text-[#16532b] flex items-center gap-1 mt-4">
+                  Launch Advisor &rarr;
+                </span>
+              </div>
+
+              <div 
+                onClick={() => setActiveNav('SOIL_GUIDANCE')}
+                className="bg-white p-5 rounded-2xl border border-slate-200/90 hover:border-emerald-600 shadow-xs hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between"
+              >
+                <div>
+                  <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-800 border border-teal-200 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+                    <FlaskConical className="w-5 h-5" />
+                  </div>
+                  <h4 className="font-black text-sm text-slate-900">Soil & NPK Hub</h4>
+                  <p className="text-xs text-slate-500 mt-1 font-medium">ICAR fertilizer bag dosage calculator and boundary companion crop guide.</p>
+                </div>
+                <span className="text-xs font-black text-[#16532b] flex items-center gap-1 mt-4">
+                  Calculate NPK &rarr;
+                </span>
+              </div>
+
+              <div 
+                onClick={() => setActiveNav('DISEASE_PREDICTOR')}
+                className="bg-white p-5 rounded-2xl border border-slate-200/90 hover:border-emerald-600 shadow-xs hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between"
+              >
+                <div>
+                  <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+                    <ShieldCheck className="w-5 h-5" />
+                  </div>
+                  <h4 className="font-black text-sm text-slate-900">Disease Diagnostics</h4>
+                  <p className="text-xs text-slate-500 mt-1 font-medium">Computer vision leaf scan for early blight, mildew & curative spray prescription.</p>
+                </div>
+                <span className="text-xs font-black text-[#16532b] flex items-center gap-1 mt-4">
+                  Scan Leaf &rarr;
+                </span>
+              </div>
+            </div>
+
+            {/* 5. TWO-COLUMN OPERATIONAL WORKSPACE (7 cols listings + 5 cols bids/mitigation) */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              
+              {/* Left Column (7 cols): My Active Harvest Listings */}
+              <div className="lg:col-span-7 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-lg font-black text-slate-900">My Active Harvest Listings</h3>
+                    <span className="text-xs font-mono font-bold bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full border border-slate-200">
+                      {displayListings.length} Lots
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={() => {
+                        resetModalState();
+                        setActiveNav('LIST_CROP');
+                      }}
+                      className="text-xs font-black text-[#16532b] hover:underline cursor-pointer flex items-center gap-1"
+                    >
+                      <PlusCircle className="w-3.5 h-3.5" />
+                      <span>Add Lot</span>
+                    </button>
+                    <button
+                      onClick={() => setActiveNav('LISTINGS')}
+                      className="text-xs font-black text-slate-500 hover:text-slate-800 cursor-pointer"
+                    >
+                      View All &rarr;
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {displayListings.map((crop) => (
+                    <div key={crop.id} className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
                       <div>
-                        <h4 className="font-extrabold text-lg text-gray-900">{crop.title}</h4>
-                        <p className="text-xs text-gray-500 font-medium mt-0.5">{crop.variety}</p>
+                        {/* Image Header with Badges */}
+                        <div className="relative h-40 overflow-hidden bg-slate-100">
+                          <img
+                            src={crop.imageUrl}
+                            alt={crop.title}
+                            className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                          />
+                          <div className="absolute bottom-2.5 left-2.5">
+                            <span className="bg-white/95 backdrop-blur-md text-red-700 text-[10px] font-black px-2 py-0.5 rounded shadow-xs border border-slate-200">
+                              {crop.category === 'CAT_A' ? 'Cat A Dry' : crop.category === 'CAT_B' ? 'Cat B Medium' : 'Cat C Perishable'}
+                            </span>
+                          </div>
+                          <div className="absolute top-2.5 right-2.5">
+                            <span className="bg-white/95 backdrop-blur-md text-emerald-800 text-[10px] font-black px-2 py-0.5 rounded shadow-xs border border-emerald-200 flex items-center gap-1">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                              {crop.currentFreshnessScore}% Fresh
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Card Body */}
+                        <div className="p-4 space-y-3">
+                          <div>
+                            <h4 className="font-black text-base text-slate-900 leading-snug">{crop.title}</h4>
+                            <p className="text-xs text-slate-500 font-medium">{crop.variety}</p>
+                          </div>
+
+                          {/* Dual Price Readout */}
+                          <div className="bg-emerald-50/70 p-2.5 rounded-xl border border-emerald-200 flex items-center justify-between text-xs font-mono">
+                            <div>
+                              <span className="text-[10px] font-bold text-slate-500 block uppercase">Farm-Gate</span>
+                              <span className="text-lg font-black text-[#16532b]">₹{crop.askingPricePerKg}/kg</span>
+                            </div>
+                            <div className="text-right">
+                              <span className="text-[10px] font-bold text-slate-500 block uppercase">Mandi Equivalent</span>
+                              <span className="text-sm font-bold text-slate-800">₹{(crop.askingPricePerKg * 100).toLocaleString('en-IN')}/Q</span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">
+                            <span>Stock: <strong>{crop.stockKg} kg</strong></span>
+                            <span>{crop.distanceKm} km to Hub</span>
+                          </div>
+                        </div>
                       </div>
-                      <div className="text-right">
-                        <span className="text-xl font-extrabold text-[#16532b]">₹{crop.askingPricePerKg}/kg</span>
+
+                      {/* Card Footer Actions */}
+                      <div className="p-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedMitigationCrop({
+                              cropName: crop.title,
+                              f0Score: crop.currentFreshnessScore,
+                              category: crop.category,
+                              hoursSinceHarvest: crop.currentFreshnessScore < 80 ? 40 : 18
+                            });
+                            setActiveNav('FLOWCHART');
+                          }}
+                          className="flex items-center gap-1 text-[11px] font-black text-amber-800 bg-amber-50 hover:bg-amber-100 px-2.5 py-1.5 rounded-lg border border-amber-200 transition-colors cursor-pointer"
+                        >
+                          <GitFork className="w-3.5 h-3.5 text-amber-600" />
+                          <span>Fallback Routing</span>
+                        </button>
+
+                        <button
+                          onClick={() => setActiveNav('CHATS')}
+                          className="flex items-center gap-1 text-[11px] font-black text-slate-700 hover:text-slate-950 cursor-pointer"
+                        >
+                          <MessageSquare className="w-3.5 h-3.5 text-slate-400" />
+                          <span>{crop.activeRequests || 1} Bids</span>
+                        </button>
                       </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Right Column (5 cols): Wholesaler Bids + Spoilage Mitigation */}
+              <div className="lg:col-span-5 space-y-4">
+                
+                {/* Section A: Active Wholesaler Buy Bids */}
+                <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-3.5">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2.5 h-2.5 rounded-full bg-orange-500 animate-pulse" />
+                      <h4 className="font-black text-sm text-slate-900">Wholesaler Buy Requests</h4>
+                    </div>
+                    <span className="text-xs font-mono font-bold bg-orange-100 text-orange-800 px-2 py-0.5 rounded-full">
+                      2 Waiting
+                    </span>
+                  </div>
+
+                  {/* Bid Card 1 */}
+                  <div className="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-black text-sm text-slate-900">Amit Agarwal</span>
+                          <span className="text-[10px] font-bold text-slate-500">· Vashi APMC</span>
+                        </div>
+                        <p className="text-xs text-slate-600 mt-0.5 font-medium">
+                          Offered for <strong>500 kg Desi Tomatoes</strong>: <span className="text-emerald-700 font-bold font-mono">₹16.00/kg</span> (Asking ₹16.50)
+                        </p>
+                      </div>
+                      <span className="text-[10px] font-black uppercase tracking-wider bg-amber-100 text-amber-900 px-2 py-0.5 rounded border border-amber-200 shrink-0">
+                        Counter Offer
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-end gap-2 pt-1 border-t border-slate-200/60">
+                      <button
+                        onClick={() => setActiveNav('CHATS')}
+                        className="bg-[#16532b] hover:bg-green-800 text-white font-black text-xs px-3.5 py-1.5 rounded-lg transition-all shadow-xs cursor-pointer"
+                      >
+                        Respond & Chat
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Bid Card 2 */}
+                  <div className="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-black text-sm text-slate-900">Rohan Varma</span>
+                          <span className="text-[10px] font-bold text-slate-500">· Pune Gultekdi</span>
+                        </div>
+                        <p className="text-xs text-slate-600 mt-0.5 font-medium">
+                          Offered for <strong>20 Quintal Red Onions</strong>: <span className="text-emerald-700 font-bold font-mono">₹25.00/kg</span> (Matches Asking)
+                        </p>
+                      </div>
+                      <span className="text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-900 px-2 py-0.5 rounded border border-emerald-200 shrink-0">
+                        Exact Match
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-end gap-2 pt-1 border-t border-slate-200/60">
+                      <button
+                        onClick={() => setActiveNav('CHATS')}
+                        className="bg-[#16532b] hover:bg-green-800 text-white font-black text-xs px-3.5 py-1.5 rounded-lg transition-all shadow-xs cursor-pointer"
+                      >
+                        Accept & Lock Escrow
+                      </button>
                     </div>
                   </div>
                 </div>
 
-                {/* Footer Views & Requests matching exact Screenshot 2 (`📈 124 views  💬 3 requests`) */}
-                <div className="px-5 pb-5 pt-0 flex items-center justify-between text-xs border-t border-gray-100 pt-3 text-gray-500 font-semibold">
-                  <span className="flex items-center gap-1.5">
-                    <Eye className="w-4 h-4 text-gray-400" /> {t('farmer.views_count', { count: crop.views, defaultValue: `${crop.views} views` })}
-                  </span>
-                  <button 
-                    onClick={onOpenChats}
-                    className="flex items-center gap-1.5 text-orange-600 hover:text-orange-700 font-extrabold"
-                  >
-                    <MessageSquare className="w-4 h-4" /> {t('farmer.requests_count', { count: crop.activeRequests, defaultValue: `${crop.activeRequests} requests` })}
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+                {/* Section B: Algorithmic Spoilage Mitigation Card */}
+                <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-3">
+                  <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+                    <AlertTriangle className="w-4 h-4 text-amber-600" />
+                    <h4 className="font-black text-sm text-slate-900">Sub-Optimal & Spoilage Safety</h4>
+                  </div>
 
-        {/* Incoming Requests section exactly matching bottom of Screenshot 2 */}
-        <div className="space-y-4 pt-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <h3 className="text-xl font-extrabold text-gray-900 flex items-center gap-2">
-                <span>💬</span> {t('farmer.incoming_req_title', 'Incoming Requests')}
-              </h3>
-            </div>
-            <span className="bg-orange-500 text-white text-xs font-extrabold px-3 py-1 rounded-full">
-              {t('farmer.new_count', { count: 5, defaultValue: '5 New' })}
-            </span>
-          </div>
+                  <p className="text-xs text-slate-600 leading-relaxed font-medium">
+                    Continuous monitoring prevents food loss. If produce remains unsold past its safe shelf-life window (36h for Cat C), the system automatically suggests fallback local APMC mandis and processing units.
+                  </p>
 
-          <div className="space-y-3">
-            <div className="ui-card hover-lift p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border-l-4 border-l-orange-500">
-              <div className="space-y-1">
-                <div className="flex items-center gap-3">
-                  <h4 className="font-extrabold text-base text-gray-900">Amit Agarwal</h4>
-                  <span className="bg-orange-100 text-orange-800 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase tracking-wider">
-                    {t('farmer.price_reduction', 'REQUESTED PRICE REDUCTION')}
-                  </span>
+                  <div className="grid grid-cols-2 gap-2.5 pt-1">
+                    <button
+                      onClick={() => setActiveNav('FLOWCHART')}
+                      className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black border border-slate-200 transition-all cursor-pointer"
+                    >
+                      <GitFork className="w-3.5 h-3.5 text-emerald-700" />
+                      <span>View Flowchart</span>
+                    </button>
+
+                    <button
+                      onClick={() => setActiveNav('NEARBY_MARKETS')}
+                      className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-black border border-amber-200 transition-all cursor-pointer"
+                    >
+                      <MapPin className="w-3.5 h-3.5 text-amber-700" />
+                      <span>Nearby Markets</span>
+                    </button>
+                  </div>
                 </div>
-                <p className="text-xs text-gray-500 font-medium">
-                  {t('farmer.offered_for_red_tomato', { price: '16.00', asking: '16.50', defaultValue: 'OFFERED FOR RED TOMATOES • ₹16.00 / kg (`Asking ₹16.50/kg`)' })}
-                </p>
+
               </div>
-              <div className="flex items-center gap-2.5">
-                <button
-                  onClick={onOpenChats}
-                  className="bg-[#16532b] hover:bg-green-800 text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow transition-all"
-                >
-                  {t('farmer.respond_chat', 'Respond & Open Chat')}
-                </button>
-              </div>
+
             </div>
 
-            <div className="ui-card hover-lift p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border-l-4 border-l-green-600">
-              <div className="space-y-1">
-                <div className="flex items-center gap-3">
-                  <h4 className="font-extrabold text-base text-gray-900">Amit Agarwal</h4>
-                  <span className="bg-green-100 text-green-800 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase tracking-wider">
-                    {t('farmer.matches_asking', 'MATCHES ASKING PRICE')}
-                  </span>
-                </div>
-                <p className="text-xs text-gray-500 font-medium">
-                  {t('farmer.offered_for_red_onion', { price: '25.00', batch: '20 Quintal Batch', defaultValue: 'OFFERED FOR RED ONIONS • ₹25.00 / kg (`20 Quintal Batch`)' })}
-                </p>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <button
-                  onClick={onOpenChats}
-                  className="bg-[#16532b] hover:bg-green-800 text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow transition-all"
-                >
-                  {t('farmer.accept_offer', 'Accept Offer & Escrow Lock')}
-                </button>
-              </div>
-            </div>
           </div>
-        </div>
-          </>
         ) : activeNav === 'EARNINGS' ? (
           <div className="max-w-5xl mx-auto space-y-6 animate-fade-in-up">
             <div className="flex items-center gap-4 border-b border-gray-100 pb-5 mb-6">
@@ -824,8 +1155,8 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
                       <Eye className="w-4 h-4 text-gray-400" /> {crop.views} views
                     </span>
                     <button 
-                      onClick={onOpenChats}
-                      className="flex items-center gap-1.5 text-orange-600 hover:text-orange-700 font-extrabold"
+                      onClick={() => setActiveNav('CHATS')}
+                      className="flex items-center gap-1.5 text-orange-600 hover:text-orange-700 font-extrabold cursor-pointer"
                     >
                       <MessageSquare className="w-4 h-4" /> {crop.activeRequests} requests
                     </button>
@@ -875,294 +1206,10 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
 
       </main>
 
-      {/* List New Crop + AI CV Simulation Modal */}
-      {isModalOpen && (
-        <div className="modal-overlay !p-0 z-50">
-          <div className="w-full h-full flex flex-col bg-slate-50 overflow-hidden animate-fade-in-up">
-            <div className="p-5 md:p-6 bg-white border-b border-gray-200 shadow-sm flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-green-100 flex items-center justify-center text-[#16532b]">
-                  <Camera className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-xl font-extrabold text-gray-900">{t('farmer.add_crop_title', 'Add Crop & Run AI Quality Check')}</h3>
-                  <p className="text-xs text-gray-500 font-medium">{t('farmer.add_crop_step', 'Step 1: Upload Photo → Step 2: YOLOv8 CV → Step 3: Automated Pricing')}</p>
-                </div>
-              </div>
-              <button
-                onClick={handleCloseModal}
-                className="w-12 h-12 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 hover:text-gray-700 flex items-center justify-center font-bold text-xl transition-colors"
-              >
-                ✕
-              </button>
-            </div>
-
-            {/* Full Screen Scrollable Content */}
-            <div className="flex-1 overflow-y-auto bg-slate-50 relative">
-              <div className="w-full max-w-[1600px] mx-auto bg-white/95 backdrop-blur-xl shadow-sm border-x border-gray-100 relative p-8 sm:p-12 md:p-16 space-y-12 min-h-full">
-
-            <form onSubmit={handleNextStep} className="space-y-10">
-              
-              {!aiAnalyzedDone && (
-                <div className="bg-blue-50 text-blue-800 p-4 rounded-xl border border-blue-200 text-sm font-medium flex items-center gap-3">
-                   <span>📸</span> {t('farmer.ai_upload_prompt', 'Please upload a crop photo and run the AI Quality Check to unlock the rest of the form.')}
-                </div>
-              )}
-
-              {/* Edge AI Photo Upload Box */}
-              {!aiAnalyzing && !aiAnalyzedDone && (
-                <div className="border-2 border-dashed border-green-400 bg-green-50/60 p-8 rounded-3xl text-center space-y-4 animate-fade-in-up">
-                  <div className="w-16 h-16 mx-auto rounded-full bg-green-200 flex items-center justify-center text-[#16532b]">
-                    <Cpu className="w-8 h-8 animate-pulse" />
-                  </div>
-                  <div>
-                    <h4 className="font-extrabold text-lg text-gray-900">{t('farmer.ai_scanner_title', 'Smart Crop Quality Scanner')}</h4>
-                    <p className="text-sm text-gray-500 mt-1">{t('farmer.ai_scanner_desc', 'Upload a photo of your harvest to instantly determine its freshness and get a recommended market price.')}</p>
-                  </div>
-                  
-                  <div className="flex flex-col items-center gap-4 mt-4">
-                    <input 
-                      type="file" 
-                      accept="image/*"
-                      onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
-                      className="w-full max-w-sm text-sm bg-white p-3 rounded-2xl border border-green-200 cursor-pointer focus:outline-none file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-green-50 file:text-green-700 hover:file:bg-green-100"
-                    />
-                    {selectedFile ? (
-                      <button
-                        type="button"
-                        onClick={handleRunAiCheck}
-                        className="bg-[#16532b] hover:bg-green-800 text-white font-extrabold rounded-2xl px-6 py-3.5 text-sm transition-all flex items-center justify-center gap-2 shadow-lg w-full max-w-sm animate-fade-in-up"
-                      >
-                        <Sparkles className="w-5 h-5" />
-                        {t('farmer.ai_run_check', 'Run AI Quality & Bruise Spot Check Now')}
-                      </button>
-                    ) : (
-                      <div className="w-full max-w-sm py-4 rounded-2xl border-2 border-dashed border-gray-300 text-gray-400 font-medium text-sm flex items-center justify-center bg-gray-50/50">
-                        {t('farmer.ai_waiting', 'Waiting for photo upload...')}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Huge Scanner UI (Standalone, replacing the upload box) */}
-              {aiAnalyzing && (
-                <div className="relative w-full overflow-hidden rounded-3xl border-4 border-green-500 shadow-[0_0_50px_-12px_rgba(34,197,94,0.5)] h-[45vh] min-h-[350px] bg-black group transition-all animate-fade-in-up">
-                  {selectedFile && (
-                    <img 
-                      src={URL.createObjectURL(selectedFile)} 
-                      alt="Scanning Crop" 
-                      className="absolute inset-0 w-full h-full object-contain opacity-70"
-                    />
-                  )}
-                  {/* Scanning Line Animation */}
-                  <div className="absolute left-0 w-full h-1.5 bg-green-400 shadow-[0_0_25px_6px_rgba(74,222,128,0.9)] animate-scan-line"></div>
-                  
-                  {/* HUD Overlay */}
-                  <div className="absolute inset-0 border-4 border-green-500/30 border-dashed m-6 rounded-lg pointer-events-none"></div>
-                  
-                  {/* Crosshairs */}
-                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-20 h-20 border-2 border-green-500/50 rounded-full flex items-center justify-center pointer-events-none">
-                    <div className="w-2 h-2 bg-green-500 rounded-full shadow-[0_0_10px_rgba(74,222,128,1)]"></div>
-                  </div>
-                  
-                  {/* Status Text Overlay */}
-                  <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black via-black/90 to-transparent p-6 pt-16">
-                    <div className="text-sm md:text-base font-extrabold text-green-400 animate-pulse flex items-center justify-center gap-3 mb-4">
-                      <span className="w-3 h-3 rounded-full bg-green-500 animate-ping shadow-[0_0_8px_rgba(74,222,128,1)]"></span>
-                      <span className="truncate">{aiStage}</span>
-                    </div>
-                    <div className="flex justify-between items-center px-4 md:px-8 text-xs md:text-sm text-green-200 uppercase tracking-widest font-mono">
-                      <span className={aiStage.includes('Step 1') || aiStage.includes('Step 2') ? 'text-white font-black' : 'opacity-50'}>⚲ Segmentation</span>
-                      <span className={aiStage.includes('Step 2') || aiStage.includes('Step 3') ? 'text-white font-black' : 'opacity-50'}>∿ Histogram</span>
-                      <span className={aiStage.includes('Step 3') || aiStage.includes('Step 4') ? 'text-white font-black' : 'opacity-50'}>[ ] CNN Check</span>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-                {formStep >= 2 && aiAnalyzedDone && (
-                  <div className="bg-white p-6 rounded-2xl border-[3px] border-green-300 shadow-lg text-left mt-6 flex flex-col md:flex-row gap-8 items-stretch animate-fade-in-up">
-                    {/* Thumbnail of Uploaded Image */}
-                    {selectedFile && (
-                      <div className="w-full md:w-1/2 aspect-[4/3] shrink-0 overflow-hidden rounded-xl border-[4px] border-green-100 shadow-md relative group flex flex-col justify-center bg-gray-100">
-                        <img 
-                          src={URL.createObjectURL(selectedFile)} 
-                          alt="Analyzed Crop" 
-                          className="w-full h-full object-cover"
-                        />
-                        <div className="absolute top-0 left-0 right-0 bg-green-600/95 text-white text-xs font-bold uppercase tracking-widest text-center py-2 backdrop-blur-md shadow-sm">
-                          {t('farmer.auto_pricing_complete', 'Analysis Complete')}
-                        </div>
-                      </div>
-                    )}
-                    
-                    {/* Stats & Pricing */}
-                    <div className="flex-1 space-y-6 w-full flex flex-col justify-center">
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="bg-green-50 p-4 rounded-xl border-2 border-green-100 shadow-sm transition-transform hover:scale-[1.02]">
-                          <p className="text-gray-500 font-bold mb-1.5 uppercase text-xs tracking-wide">{t('farmer.crop_freshness', 'AI Freshness Score')}</p>
-                          <p className="font-black text-green-800 text-2xl">{computedF0}%</p>
-                        </div>
-                        <div className="bg-blue-50 p-4 rounded-xl border-2 border-blue-100 shadow-sm transition-transform hover:scale-[1.02]">
-                          <p className="text-gray-500 font-bold mb-1.5 uppercase text-xs tracking-wide">{t('farmer.predicted_shelf_life', 'Predicted Shelf Life')}</p>
-                          <p className="font-black text-blue-800 text-2xl">{computedShelfLife} hrs</p>
-                        </div>
-                        <div className="bg-orange-50 p-4 rounded-xl border-2 border-orange-100 shadow-sm transition-transform hover:scale-[1.02]">
-                          <p className="text-gray-500 font-bold mb-1.5 uppercase text-xs tracking-wide">{t('farmer.ext_market_avg', 'External Web Market Avg')}</p>
-                          <p className="font-black text-orange-800 text-2xl">₹{(mandiPrice * 1.25).toFixed(2)}/kg</p>
-                        </div>
-                        <div className="bg-purple-50 p-4 rounded-xl border-2 border-purple-100 shadow-sm transition-transform hover:scale-[1.02]">
-                          <p className="text-gray-500 font-bold mb-1.5 uppercase text-xs tracking-wide">{t('farmer.platform_avg', 'FarmDirect Platform Avg')}</p>
-                          <p className="font-black text-purple-800 text-2xl">₹{(mandiPrice * 1.12).toFixed(2)}/kg</p>
-                        </div>
-                      </div>
-  
-                      <div className="bg-gradient-to-r from-green-700 to-green-600 text-white p-5 rounded-xl shadow-lg border border-green-800">
-                        <div>
-                          <p className="text-xs font-bold uppercase tracking-widest text-green-200 mb-1">{t('farmer.recommended_auto', 'Recommended Auto-Price')}</p>
-                          <p className="text-sm font-medium opacity-90">{t('farmer.based_on_freshness', { f0: computedF0, defaultValue: `Based on ${computedF0}% freshness and live web data.` })}</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-              {formStep === 2 && (
-                <div className="space-y-10 animate-fade-in-up mt-8">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
-                    <div>
-                      <label className="block text-sm font-extrabold text-gray-800 uppercase tracking-wide mb-3">{t('farmer.crop_title', 'Crop Title')}</label>
-                      <input
-                        type="text"
-                        value={title}
-                        onChange={(e) => setTitle(e.target.value)}
-                        className="w-full px-5 py-4 border border-gray-300 rounded-2xl text-lg font-bold text-gray-900 focus:border-[#16532b] focus:ring-4 focus:ring-[#16532b]/20 outline-none shadow-sm transition-all bg-gray-50/50 hover:bg-white focus:bg-white"
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-extrabold text-gray-800 uppercase tracking-wide mb-3">{t('farmer.variety_name', 'Variety Name')}</label>
-                      <input
-                        type="text"
-                        value={variety}
-                        onChange={(e) => setVariety(e.target.value)}
-                        className="w-full px-5 py-4 border border-gray-300 rounded-2xl text-lg font-bold text-gray-900 focus:border-[#16532b] focus:ring-4 focus:ring-[#16532b]/20 outline-none shadow-sm transition-all bg-gray-50/50 hover:bg-white focus:bg-white"
-                        required
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-extrabold text-gray-800 uppercase tracking-wide mb-3">{t('farmer.shelf_life_category', 'Shelf-Life Category')}</label>
-                    <select
-                      value={category}
-                      onChange={(e) => setCategory(e.target.value as CropCategory)}
-                      className="w-full px-5 py-4 border border-gray-300 rounded-2xl text-lg font-bold text-gray-900 focus:border-[#16532b] focus:ring-4 focus:ring-[#16532b]/20 outline-none shadow-sm transition-all bg-gray-50/50 hover:bg-white focus:bg-white cursor-pointer"
-                      required
-                    >
-                      <option value="" disabled>{t('farmer.select_category', 'Select Category')}</option>
-                      <option value="CAT_C">{t('farmer.cat_c_label', '⚡ Highly Perishable (< 48 hrs)')}</option>
-                      <option value="CAT_B">{t('farmer.cat_b_label', '📅 Medium Shelf-Life (1-2 Months)')}</option>
-                      <option value="CAT_A">{t('farmer.cat_a_label', '⏳ Long Shelf-Life (1 Year+)')}</option>
-                    </select>
-                  </div>
-                </div>
-              )}
-
-              {formStep === 3 && (
-                <div className="space-y-10 animate-fade-in-up mt-8">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
-                    <div>
-                      <label className="block text-sm font-extrabold text-gray-800 uppercase tracking-wide mb-3">{t('farmer.stock_qty', 'Stock Quantity (kg)')}</label>
-                      <input
-                        type="number"
-                        value={stockKg}
-                        onChange={(e) => setStockKg(Number(e.target.value))}
-                        className="w-full px-5 py-4 border border-gray-300 rounded-2xl text-lg font-bold text-gray-900 focus:border-[#16532b] focus:ring-4 focus:ring-[#16532b]/20 outline-none shadow-sm transition-all bg-gray-50/50 hover:bg-white focus:bg-white"
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-extrabold text-gray-800 uppercase tracking-wide mb-3">{t('farmer.enam_rate', 'eNAM Mandi Rate (₹/kg)')}</label>
-                      <input
-                        type="number"
-                        value={mandiPrice}
-                        readOnly
-                        className="w-full px-5 py-4 border border-gray-200 rounded-2xl text-lg font-bold text-gray-500 outline-none shadow-inner bg-gray-100 cursor-not-allowed"
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {formStep === 4 && (
-                <div className="space-y-10 animate-fade-in-up mt-8">
-                  <div>
-                    <label className="block text-sm font-extrabold text-gray-800 uppercase tracking-wide mb-3">{t('farmer.final_asking_price', 'Final Asking Price (₹/kg)')}</label>
-                    <input
-                      type="number"
-                      step="0.1"
-                      max={aiAnalyzedDone ? computedSuggestedPrice : undefined}
-                      value={askingPrice}
-                      onChange={(e) => {
-                        let val = Number(e.target.value);
-                        if (aiAnalyzedDone && val > computedSuggestedPrice) {
-                          val = computedSuggestedPrice;
-                        }
-                        setAskingPrice(val);
-                      }}
-                      className="w-full px-6 py-5 border-2 border-green-500 rounded-2xl text-2xl font-black text-[#16532b] focus:ring-4 focus:ring-[#16532b]/30 outline-none shadow-lg bg-green-50/50 transition-all"
-                      required
-                    />
-                    {aiAnalyzedDone && (
-                      <p className="text-sm text-green-700 font-bold mt-3">
-                        * {t('farmer.price_capped', 'Price is capped at the AI Recommended Auto-Price.')}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              <div className="flex items-center justify-between pt-8 border-t border-gray-200">
-                <button
-                  type="button"
-                  onClick={formStep > 1 ? () => setFormStep(prev => prev - 1) : handleCloseModal}
-                  className="px-6 py-3.5 rounded-2xl border border-gray-300 font-extrabold text-base text-gray-700 hover:bg-gray-100"
-                >
-                  {formStep > 1 ? t('farmer.back', 'Back') : t('farmer.cancel', 'Cancel')}
-                </button>
-                
-                <div className="flex items-center gap-4">
-                  {formStep > 1 && formStep < 4 && (
-                    <button
-                      type="submit"
-                      className="bg-gray-900 hover:bg-gray-800 text-white font-extrabold rounded-2xl px-8 py-3.5 text-base shadow-lg transition-all"
-                    >
-                      {t('farmer.next_step', 'Next Step')} &rarr;
-                    </button>
-                  )}
-                  {formStep === 4 && (
-                    <button
-                      type="submit"
-                      className="bg-[#16532b] hover:bg-green-800 text-white font-extrabold rounded-2xl px-8 py-3.5 text-base shadow-lg transition-all flex items-center gap-2"
-                    >
-                      <CheckCircle2 className="w-5 h-5" />
-                      {t('farmer.publish_listing', 'Publish Listing')}
-                    </button>
-                  )}
-                </div>
-              </div>
-            </form>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Floating AI Assistant Button */}
       <button
         onClick={() => setIsAiAssistantOpen(true)}
-        className="fixed bottom-6 right-6 w-14 h-14 bg-gradient-to-r from-[#16532b] to-emerald-600 text-white rounded-full shadow-2xl flex items-center justify-center hover:scale-105 transition-transform z-40 border-2 border-white"
+        className="fixed bottom-6 right-6 w-14 h-14 bg-gradient-to-r from-[#16532b] to-emerald-600 text-white rounded-full shadow-2xl flex items-center justify-center hover:scale-105 transition-transform z-40 border-2 border-white cursor-pointer"
         title="Open AI Kisan Assistant"
       >
         <Bot className="w-6 h-6 animate-pulse" />
@@ -1172,6 +1219,10 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
       <AiAssistantModal 
         isOpen={isAiAssistantOpen} 
         onClose={() => setIsAiAssistantOpen(false)} 
+        onOpenCropAdvisor={() => {
+          setIsAiAssistantOpen(false);
+          setActiveNav('CROP_ADVISOR');
+        }}
       />
 
     </div>

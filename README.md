@@ -45,19 +45,32 @@ AgriConnect completely eliminates middlemen by connecting **Farmers directly to 
 
 ### 1. 🧑‍🌾 The Farmer Panel (`Ramesh Patel — Nashik`)
 * **Live Dashboard:** Displays active inventory batches across Category A, B, and C, AI quality average (`Grade A 94%`), zero middleman commissions paid (`₹0`), and net profit boost (`+16.4%`).
-* **Interactive AI Photo Grading Check:** Tapping **"List New Crop (AI Grading)"** opens the listing modal. Watch the real-time 3-step neural network check (`YOLOv8 Segmentation —> Color Histogram —> CNN Defect Check`) and auto-populate suggested pricing vs eNAM rates.
+* **Real-Time Climate & Spoilage Advisory:** Live regional weather feed (Nashik, Pune, Mumbai, Satara) computing transit decay risk (Low/Moderate/High) and optimal morning harvesting windows.
+* **AI Crop Recommender:** Multi-parameter rule engine matching Kharif/Rabi/Zaid seasons, soil types (Black Cotton, Alluvial, Red Loamy), and water availability with projected yields, direct pricing, and companion crops.
+* **ICAR Soil Health & N-P-K Fertilizer Hub:** Calculates basal and top-dressing requirements (Urea 45kg bags, DAP 50kg bags, MOP bags, FYM tons, biofertilizers) and multi-crop boundary pest barriers (African Marigold, Coriander, Garlic, Tur).
+* **Edge AI Plant Disease Predictor:** 3-step neural diagnostic scanner (Leaf Edge Segmentation, CNN Feature Extraction, Pathogen Severity Classification) providing both chemical and organic treatment protocols.
+* **Multi-Model YOLOv8 Computer Vision Suite:** Side-by-side benchmark comparison of YOLOv8-Seg (Instance Segmentation), YOLOv8-Detect (Surface Defect Localization), and YOLOv8-Cls (Color & Ripeness Classification) with latency and mAP metrics.
+* **Sub-Optimal & Unsold Produce Mitigation Engine:** Interactive Decision Tree Flowchart analyzing Initial Quality ($F_0 < 80\%$) and Unsold Timeout ($\Delta t > 36\text{h}$) to automatically reroute crops to nearby APMC mandis or food processing factories (puree/dehydration).
+* **Nearby Physical Markets & Processing Units:** Local radius (<35 km) market directory (Pimpalgaon APMC, Sahyadri Agro-Processing, Dindori Sub-Yard, Lasalgaon MIDC) with instant village tempo booking and upfront driver advance.
 * **Govt Schemes Wizard:** Navigate to the "Govt Schemes" tab to explore interactive simulated eligibility portals for PM-KISAN, PMFBY, and AIF, pulling mocked 7/12 land records.
-* **Multilingual AI Chatbot:** A floating edge assistant ready to chat in local languages, fetch live Mandi rates, and diagnose uploaded leaf pictures using PyTorch models.
+* **Multilingual AI Chatbot:** Floating edge assistant supporting Marathi, Hindi, and English for live Mandi rates, weather advisory, and disease diagnosis.
 
 ### 2. 🏢 The Wholesaler Market (`Amit Agarwal — Vashi APMC, Mumbai`)
 * **Category Tabs & Smart Filters:** Instantly filters active farm-gate inventory based on biological urgency and AI freshness thresholds (`>80%, >90% Optimal`).
+* **Coastal Transit Decay Alert:** Live warning on high coastal humidity (82% at Vashi APMC) alerting wholesalers on fungal spoilage risks and tarpaulin ventilation.
+* **YOLOv8 Vision Verification:** Wholesalers can directly inspect AI grading models, defect counts, and mask ratios prior to large bulk purchases.
 * **Buy & Escrow Calculator Modal:** Click **"Inspect & Buy"** on any crop to open the **Escrow & 50/50 Split Calculator**. See how the system locks `Gross Crop + 100% Transport` into escrow, pays driver directly in advance, and deduces the farmer's share automatically.
 
 ### 3. 🚚 The 50/50 Logistics Hub & AI Router
-* **Visual AI Routing Engine:** Replaces hardware telematics with a smart matching dashboard. 
+* **Visual AI Routing Engine:** Replaces hardware telematics with a smart matching dashboard.
+* **Transit Climate Decay Integration:** Real-time route climate indicators (e.g. Nashik 29°C ➔ Mumbai 33°C) warning drivers and dispatchers on thermal and humidity shocks in transit.
 * **Transit vs Shelf Life Math:** Visually compare the required geo-transit time (`Distance / Avg Speed`) against the AI's predicted shelf life. If transit time exceeds the freshness window, the route is rejected to prevent spoilage!
 
-### 4. 🧠 The AI Routing & Classification Sandbox (`Mathematical Demonstration`)
+### 4. 📊 Live Mandi Rates & Trends Dashboard
+* Full-screen market intelligence view accessible across Landing, Farmer, and Wholesaler views.
+* Live APMC price comparison vs Government Minimum Support Price (MSP), 7-day trend indicators, and mandi location filters.
+
+### 5. 🧠 The AI Routing & Classification Sandbox (`Mathematical Demonstration`)
 * **Dual-Factor Matrix:** Combines **Initial AI Visual Grade (`F₀`)** and **Shelf Life Categories (Short, Medium, Long)** to determine market eligibility.
 * **Geo-Distance Validation:** Watch the algorithm instantly compute distances using Google Maps API and enforce Maximum Allowable Distances ($D_{max}$) to automatically Accept or Reject routes based on perishability risk.
 
