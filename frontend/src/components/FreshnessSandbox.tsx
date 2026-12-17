@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Clock, Thermometer, Sparkles, Brain, Cpu, ArrowLeft, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { useAppText } from '../locales/useAppText';
 
 interface FreshnessSandboxProps {
   onNavigateBack?: () => void;
 }
 
 export const FreshnessSandbox: React.FC<FreshnessSandboxProps> = ({ onNavigateBack }) => {
+  const { L } = useAppText();
   const [f0, setF0] = useState<number>(96);
   const [hoursElapsed, setHoursElapsed] = useState<number>(18);
   const [tempEnv, setTempEnv] = useState<number>(30);
@@ -56,21 +58,21 @@ export const FreshnessSandbox: React.FC<FreshnessSandboxProps> = ({ onNavigateBa
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
               <h2 className="text-2xl font-black text-slate-900 tracking-tight">
-                AI Freshness Decay & Spoilage Simulator
+                {L('Produce Freshness & Transit Estimator')}
               </h2>
               <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200">
-                Biological Kinetics Engine
+                {L('Live Shelf-Life Tool')}
               </span>
             </div>
             <p className="text-sm text-slate-500 font-medium mt-1">
-              Simulate how Arrhenius temperature kinetics equation <span className="font-mono text-slate-700 font-bold">F(t) = F₀ · e^(-λ · (T_env/T_opt) · Δt)</span> predicts perishable shelf-life in real time
+              {L('Estimate arrival freshness based on harvest quality, transit hours, and route weather conditions.')}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2 text-xs font-bold text-slate-600 bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-200 shrink-0">
           <ShieldCheck className="w-4 h-4 text-[#16532b]" />
-          <span>Hourly Automated Re-ranking</span>
+          <span>{L('Live Route Protection')}</span>
         </div>
       </div>
 
@@ -82,17 +84,17 @@ export const FreshnessSandbox: React.FC<FreshnessSandboxProps> = ({ onNavigateBa
           <div className="border-b border-slate-100 pb-3">
             <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-[#16532b]" />
-              Adjust Biological & Transit Variables
+              {L('Configure Harvest & Transit Conditions')}
             </h3>
             <p className="text-xs text-slate-500 mt-0.5 font-medium">
-              Drag variables below to observe how thermal shock or transit delays alter the produce freshness grade.
+              {L('Adjust crop type, harvest grade, and route temperature to preview arrival quality.')}
             </p>
           </div>
 
           {/* 1. Crop Selector */}
           <div className="space-y-2">
             <label className="block text-xs font-black text-slate-700 uppercase tracking-wide">
-              1. Select Crop Variety (Biological Spoilage Constant λ)
+              {L('1. Select Produce Category')}
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <button
@@ -105,7 +107,7 @@ export const FreshnessSandbox: React.FC<FreshnessSandboxProps> = ({ onNavigateBa
                 }`}
               >
                 <div className="text-sm font-black">🍅 Desi Tomatoes</div>
-                <div className="text-[11px] text-slate-500 font-medium mt-0.5 font-mono">λ = 0.018 · T_opt = 12°C</div>
+                <div className="text-[11px] text-slate-500 font-medium mt-0.5">Perishable • Ideal 12°C</div>
               </button>
 
               <button
@@ -118,7 +120,7 @@ export const FreshnessSandbox: React.FC<FreshnessSandboxProps> = ({ onNavigateBa
                 }`}
               >
                 <div className="text-sm font-black">🥬 Palak / Greens</div>
-                <div className="text-[11px] text-slate-500 font-medium mt-0.5 font-mono">λ = 0.040 · T_opt = 4°C</div>
+                <div className="text-[11px] text-slate-500 font-medium mt-0.5">High Sensitivity • Ideal 4°C</div>
               </button>
 
               <button
@@ -131,7 +133,7 @@ export const FreshnessSandbox: React.FC<FreshnessSandboxProps> = ({ onNavigateBa
                 }`}
               >
                 <div className="text-sm font-black">🧅 Red Onions</div>
-                <div className="text-[11px] text-slate-500 font-medium mt-0.5 font-mono">λ = 0.003 · T_opt = 15°C</div>
+                <div className="text-[11px] text-slate-500 font-medium mt-0.5">Medium Life • Ideal 15°C</div>
               </button>
             </div>
           </div>
@@ -139,7 +141,7 @@ export const FreshnessSandbox: React.FC<FreshnessSandboxProps> = ({ onNavigateBa
           {/* 2. F0 Initial Quality Slider */}
           <div className="space-y-2 pt-1">
             <div className="flex justify-between items-center text-xs font-black text-slate-700">
-              <span>2. Initial Visual Grade F₀ (From YOLOv8 Computer Vision Inspection)</span>
+              <span>{L('2. Initial Harvest Quality Grade')}</span>
               <span className="text-[#16532b] font-mono text-sm font-black bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200">
                 {f0}%
               </span>
@@ -163,7 +165,7 @@ export const FreshnessSandbox: React.FC<FreshnessSandboxProps> = ({ onNavigateBa
             <div className="flex justify-between items-center text-xs font-black text-slate-700">
               <span className="flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 text-slate-500" />
-                3. Hours Elapsed Since Harvest Timestamp (Δt)
+                {L('3. Hours Since Harvest')}
               </span>
               <span className="text-slate-900 font-mono text-sm font-black bg-slate-100 px-2.5 py-0.5 rounded border border-slate-200">
                 {hoursElapsed} Hours
@@ -190,7 +192,7 @@ export const FreshnessSandbox: React.FC<FreshnessSandboxProps> = ({ onNavigateBa
             <div className="flex justify-between items-center text-xs font-black text-slate-700">
               <span className="flex items-center gap-1.5">
                 <Thermometer className="w-3.5 h-3.5 text-amber-600" />
-                4. Live Transit Ambient Temperature (T_env via OpenWeather API)
+                {L('4. Ambient Transit Temperature')}
               </span>
               <span className="text-amber-800 font-mono text-sm font-black bg-amber-50 px-2.5 py-0.5 rounded border border-amber-200">
                 {tempEnv}°C
@@ -219,14 +221,14 @@ export const FreshnessSandbox: React.FC<FreshnessSandboxProps> = ({ onNavigateBa
         <div className="lg:col-span-5 bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm space-y-5">
           <div className="border-b border-slate-100 pb-3">
             <span className="text-[11px] uppercase font-black text-slate-500 tracking-wider">
-              Live Algorithmic Output
+              {L('Estimated Arrival Quality')}
             </span>
             <div className="flex items-baseline gap-2 mt-1.5">
               <span className="text-4xl font-black text-slate-900 font-mono">
                 {ft}%
               </span>
               <span className="text-xs font-bold text-slate-500">
-                Freshness Score F(t)
+                {L('Arrival Freshness Score')}
               </span>
             </div>
           </div>
@@ -241,17 +243,24 @@ export const FreshnessSandbox: React.FC<FreshnessSandboxProps> = ({ onNavigateBa
             </p>
           </div>
 
-          {/* Computed Formula Breakdown */}
+          {/* Transit Condition Summary */}
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-            <span className="text-[11px] font-mono font-bold text-slate-500 uppercase tracking-wide block">
-              Computed Exponential Decay:
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wide block">
+              {L('Transit Quality Summary')}
             </span>
-            <div className="p-2.5 bg-white rounded-lg border border-slate-200 font-mono text-xs text-slate-900 font-bold overflow-x-auto">
-              F(t) = {f0} · e^-[{currentCrop.lambda} · ({tempEnv}/{currentCrop.tOpt}) · {hoursElapsed}]
-            </div>
-            <div className="text-[11px] text-slate-600 space-y-1 font-medium pt-1">
-              <div>• Biological Spoilage Factor λ: <strong className="font-mono text-slate-900">{currentCrop.lambda}</strong></div>
-              <div>• Thermal Acceleration Ratio ({tempEnv}°C / {currentCrop.tOpt}°C): <strong className="font-mono text-[#16532b]">{(tempEnv / currentCrop.tOpt).toFixed(2)}x</strong></div>
+            <div className="text-xs text-slate-700 space-y-1.5 font-medium">
+              <div className="flex justify-between">
+                <span>Crop Sensitivity:</span>
+                <strong className="text-slate-900">{cropType === 'SPINACH' ? 'High (Leafy Green)' : cropType === 'TOMATO' ? 'Moderate (Fresh Produce)' : 'Low (Dry Storage)'}</strong>
+              </div>
+              <div className="flex justify-between">
+                <span>Optimal Storage Temp:</span>
+                <strong className="text-slate-900">{currentCrop.tOpt}°C</strong>
+              </div>
+              <div className="flex justify-between">
+                <span>Thermal Stress Level:</span>
+                <strong className="text-[#16532b]">{tempEnv <= currentCrop.tOpt + 6 ? 'Optimal' : tempEnv <= 32 ? 'Moderate' : 'High Heat Risk'}</strong>
+              </div>
             </div>
           </div>
 

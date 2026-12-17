@@ -17,6 +17,8 @@ i18n
   .use(initReactI18next)
   .init({
     resources,
+    supportedLngs: ['en', 'hi', 'mr'],
+    nonExplicitSupportedLngs: true,
     fallbackLng: 'en',
     interpolation: {
       escapeValue: false, // react already safes from xss
@@ -24,7 +26,10 @@ i18n
     detection: {
       order: ['localStorage', 'navigator'],
       caches: ['localStorage'],
-    }
+    },
+    react: {
+      useSuspense: false,
+    },
   });
 
 export default i18n;

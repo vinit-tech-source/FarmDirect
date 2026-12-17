@@ -86,16 +86,16 @@ export const CropMitigationFlowchartModal: React.FC<CropMitigationFlowchartModal
             </div>
             <div>
               <div className="flex items-center gap-3">
-                <h2 className="text-xl font-black text-white tracking-tight">Sub-Optimal & Unsold Crop Mitigation Engine</h2>
+                <h2 className="text-xl font-black text-white tracking-tight">Produce Freshness &amp; Rerouting Protection</h2>
                 <span className="text-xs font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-700/60">
-                  Decision Tree Flowchart
+                  Smart Protection Rules
                 </span>
                 <span className="text-xs font-mono text-slate-400 hidden lg:inline">
-                  Decay Formula: F(t) = F₀ · e^(-λt) • Zero Distress Dumping
+                  Zero Distress Dumping • Local APMC Guarantee
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-0.5 font-medium">
-                Algorithmic fallback routing when produce quality drops below threshold or remains unsold past freshness window
+                Automated local market rerouting when produce quality drops below Grade A or remains unsold near its freshness limit
               </p>
             </div>
           </div>
@@ -123,7 +123,7 @@ export const CropMitigationFlowchartModal: React.FC<CropMitigationFlowchartModal
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-emerald-400" />
             <span className="text-xs font-black text-slate-300 uppercase tracking-wide">
-              Test Examiner Simulation Scenario:
+              Preview Routing Scenario:
             </span>
           </div>
 
@@ -136,7 +136,7 @@ export const CropMitigationFlowchartModal: React.FC<CropMitigationFlowchartModal
                   : 'bg-slate-950 text-slate-400 border-slate-800 hover:bg-slate-800 hover:text-white'
               }`}
             >
-              Case 1: Grade A (F₀ ≥ 80%) & Sold
+              Case 1: Grade A (80%+) &amp; Sold
             </button>
 
             <button
@@ -147,7 +147,7 @@ export const CropMitigationFlowchartModal: React.FC<CropMitigationFlowchartModal
                   : 'bg-slate-950 text-slate-400 border-slate-800 hover:bg-slate-800 hover:text-white'
               }`}
             >
-              Case 2: Sub-Optimal Quality (F₀ &lt; 80%)
+              Case 2: Standard Grade (&lt; 80%)
             </button>
 
             <button
@@ -197,25 +197,25 @@ export const CropMitigationFlowchartModal: React.FC<CropMitigationFlowchartModal
             <div className="flex flex-col items-center">
               <div className="bg-slate-900 text-white px-8 py-4 rounded-2xl border-2 border-slate-700 shadow-xl text-center max-w-lg w-full">
                 <span className="text-xs font-mono font-black text-emerald-400 uppercase tracking-widest block">Input Stage</span>
-                <h4 className="font-black text-base text-white mt-1">Farmer Harvests & Uploads Crop Photo</h4>
-                <p className="text-xs text-slate-400 font-medium mt-0.5">YOLOv8 Edge Computer Vision Runs Multi-Factor Surface & Color Analysis</p>
+                <h4 className="font-black text-base text-white mt-1">Farmer Harvests &amp; Uploads Crop Photo</h4>
+                <p className="text-xs text-slate-400 font-medium mt-0.5">Automated quality check evaluates ripeness, color, and surface condition</p>
               </div>
               <ArrowDown className="w-6 h-6 text-emerald-500 my-2 animate-bounce" />
             </div>
 
-            {/* Level 2: Quality Decision Diamond */}
+            {/* Level 2: Quality Decision */}
             <div className="flex flex-col items-center">
               <div className={`px-8 py-5 rounded-2xl border-2 text-center max-w-xl w-full transition-all shadow-xl ${
                 activeScenario === 'LOW_GRADE'
                   ? 'bg-amber-950/60 border-amber-500 ring-2 ring-amber-500/30'
                   : 'bg-slate-900 border-slate-700'
               }`}>
-                <span className="text-xs font-mono font-black uppercase tracking-wider text-slate-400 block">Algorithmic Decision Gate 1</span>
+                <span className="text-xs font-mono font-black uppercase tracking-wider text-slate-400 block">Quality Gate 1</span>
                 <h4 className="font-black text-base text-white mt-1">
-                  Is Initial Quality Score F₀ ≥ 80% (Grade A)?
+                  Does Produce Meet Grade A Quality (80%+)?
                 </h4>
                 <p className="text-xs text-slate-400 mt-1 font-medium">
-                  Evaluated via YOLOv8 defect bounding boxes, skin micro-ruptures, and spectral color ripeness.
+                  Checked for ripeness uniformity, healthy skin, and absence of bruising or surface blemishes.
                 </p>
               </div>
             </div>
@@ -223,11 +223,11 @@ export const CropMitigationFlowchartModal: React.FC<CropMitigationFlowchartModal
             {/* Level 3: Dual Branch (Passed vs Sub-optimal) */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start pt-2">
               
-              {/* Branch Left: Passed F₀ >= 80% */}
+              {/* Branch Left: Passed >= 80% */}
               <div className="space-y-4 flex flex-col items-center">
                 <div className="flex items-center gap-2 text-xs font-black text-emerald-300 bg-emerald-950 px-4 py-1.5 rounded-full border border-emerald-700 shadow">
                   <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  YES (F₀ ≥ 80% Premium Grade)
+                  YES (80%+ Grade A Quality)
                 </div>
 
                 <div className={`w-full p-5 rounded-2xl border-2 text-center transition-all ${
@@ -252,12 +252,12 @@ export const CropMitigationFlowchartModal: React.FC<CropMitigationFlowchartModal
                     ? 'bg-emerald-950/40 border-emerald-500 shadow-lg'
                     : 'bg-slate-900/40 border-slate-800 opacity-40'
                 }`}>
-                  <span className="text-xs font-mono font-black uppercase text-slate-400 tracking-wider block">Algorithmic Decision Gate 2</span>
+                  <span className="text-xs font-mono font-black uppercase text-slate-400 tracking-wider block">Transit Window Check 2</span>
                   <h5 className="font-black text-sm text-white mt-1">
-                    Sold within Freshness Window (Δt &lt; 36 Hours)?
+                    Sold within Safe Freshness Window (&lt; 36 Hours)?
                   </h5>
                   <p className="text-xs font-mono text-slate-400 mt-1">
-                    Biological Decay Formula: F(t) = F₀ · e^(-λt)
+                    Continuous freshness &amp; transit tracking
                   </p>
                 </div>
 
@@ -281,7 +281,7 @@ export const CropMitigationFlowchartModal: React.FC<CropMitigationFlowchartModal
               <div className="space-y-4 flex flex-col items-center">
                 <div className="flex items-center gap-2 text-xs font-black text-rose-300 bg-rose-950 px-4 py-1.5 rounded-full border border-rose-700 shadow">
                   <AlertTriangle className="w-4 h-4 text-rose-400" />
-                  NO (F₀ &lt; 80%) OR Timeout (&gt;36h Unsold)
+                  NO (&lt; 80%) OR Unsold Past 36h
                 </div>
 
                 <div className={`w-full p-6 rounded-2xl border-2 text-center transition-all ${
@@ -343,7 +343,7 @@ export const CropMitigationFlowchartModal: React.FC<CropMitigationFlowchartModal
 
         {/* Footer */}
         <div className="px-6 py-3.5 bg-slate-900 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400 font-medium shrink-0">
-          <span>* Enforces Mathematical Maximum Distance D_max = 150 km for Category C Perishables to eliminate in-transit spoilage.</span>
+          <span>* Automatically limits long-haul distance to 150 km for perishable crops to prevent transit spoilage.</span>
           <button
             onClick={onClose}
             className="px-6 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold transition-all border border-slate-700 cursor-pointer"

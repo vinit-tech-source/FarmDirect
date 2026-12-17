@@ -1,15 +1,16 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import type { CropListing, UserProfile, CropCategory, ChatMessage } from '../types';
 import { 
   Sprout, PlusCircle, Sparkles, CheckCircle2, PhoneCall, Clock, 
   Camera, Cpu, LayoutDashboard, User, ListPlus, Package, MessageSquare, Truck, 
   Wallet, Bell, Settings, LogOut, TrendingUp, Eye, Landmark, Bot, Construction,
-  AlertTriangle, AlertCircle, BarChart2, FlaskConical, ShieldCheck, GitFork, MapPin
+  AlertTriangle, AlertCircle, BarChart2, FlaskConical, ShieldCheck, GitFork, MapPin, Menu
 } from 'lucide-react';
 import { SubsidyWizard } from './SubsidyWizard';
 import { LogisticsHub } from './LogisticsHub';
 import { useTranslation } from 'react-i18next';
 import { LanguageSelector } from './LanguageSelector';
+import { useAppText } from '../locales/useAppText';
 import { AiAssistantModal } from './AiAssistantModal';
 import { MarketRatesView } from './MarketRatesView';
 import { WeatherWidget } from './WeatherWidget';
@@ -22,6 +23,7 @@ import { NearbyMarketsView } from './NearbyMarketsView';
 import { ListCropView } from './ListCropView';
 import { ChatView } from './ChatView';
 import { FreshnessSandbox } from './FreshnessSandbox';
+import { api } from '../api';
 
 interface FarmerPanelProps {
   farmer: UserProfile;
@@ -31,6 +33,7 @@ interface FarmerPanelProps {
   onAcceptRingAlert: () => void;
   onTriggerSimulatedAlert: () => void;
   onNavigateToRole: (view: 'LANDING' | 'FARMER' | 'WHOLESALER' | 'LOGISTICS' | 'SANDBOX' | 'MARKET') => void;
+  onLogout?: () => void;
   onOpenChats: () => void;
   chatMessages?: ChatMessage[];
   onSendMessage?: (text: string, role: 'FARMER' | 'WHOLESALER' | 'SYSTEM') => void;
@@ -44,19 +47,75 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
   onAcceptRingAlert,
   onTriggerSimulatedAlert,
   onNavigateToRole,
+  onLogout,
   onOpenChats,
   chatMessages,
   onSendMessage
 }) => {
   const { t } = useTranslation();
+  const { L } = useAppText();
   const [activeNav, setActiveNav] = useState<
     'DASHBOARD' | 'PROFILE' | 'LISTINGS' | 'SUBSIDIES' | 'EARNINGS' | 'NOTIFICATIONS' | 'LOGISTICS' | 'MARKET_RATES' |
     'CROP_ADVISOR' | 'SOIL_GUIDANCE' | 'DISEASE_PREDICTOR' | 'YOLOV8_SUITE' | 'FLOWCHART' | 'NEARBY_MARKETS' | 'LIST_CROP' |
     'CHATS' | 'SANDBOX'
   >('DASHBOARD');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    window.scrollTo(0, 0);
+  }, [activeNav]);
   const [isProfileComplete, setIsProfileComplete] = useState(true);
   const [showProfileWarning, setShowProfileWarning] = useState(false);
   const [isAiAssistantOpen, setIsAiAssistantOpen] = useState(false);
+  const [liveWeatherSummary, setLiveWeatherSummary] = useState<{ temp: number; humidity: number; risk: string }>({ temp: 23, humidity: 35, risk: 'LOW' });
+  const [liveRequests, setLiveRequests] = useState<any[]>([]);
+  const [liveEscrow, setLiveEscrow] = useState<any[]>([]);
+  const [updatingReqId, setUpdatingReqId] = useState<number | null>(null);
+
+  const loadLiveFarmerData = async () => {
+    try {
+      const [wRes, reqRes, escRes] = await Promise.all([
+        api.getWeather('Nashik').catch(() => null),
+        api.getRequestsFeed('FARMER', 1).catch(() => []),
+        api.getEscrowFeed().catch(() => [])
+      ]);
+      if (wRes) {
+        setLiveWeatherSummary({
+          temp: Math.round(Number(wRes.temperature_c ?? 23)),
+          humidity: Number(wRes.humidity_percent ?? 35),
+          risk: String(wRes.transit_decay_risk || 'LOW')
+        });
+      }
+      if (Array.isArray(reqRes)) setLiveRequests(reqRes);
+      if (Array.isArray(escRes)) setLiveEscrow(escRes);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  useEffect(() => {
+    loadLiveFarmerData();
+  }, [activeNav, listings.length]);
+
+  const handleRequestAction = async (requestId: number, statusVal: 'confirmed' | 'rejected') => {
+    setUpdatingReqId(requestId);
+    try {
+      await api.updateRequestStatus(requestId, statusVal);
+      await loadLiveFarmerData();
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setUpdatingReqId(null);
+    }
+  };
+
+  const farmerTotalSales = liveEscrow.reduce((sum, item) => sum + Number(item.crop_value || 0), 0);
+  const farmerPendingEscrow = liveEscrow
+    .filter((item) => String(item.status || '').toLowerCase().includes('locked') || String(item.status || '').toLowerCase().includes('escrow'))
+    .reduce((sum, item) => sum + Number(item.crop_value || 0), 0);
+  const pendingBidCount = liveRequests.filter((r) => r.status === 'pending').length;
   const [selectedMitigationCrop, setSelectedMitigationCrop] = useState<{
     cropName: string;
     f0Score: number;
@@ -77,6 +136,7 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
   const [computedF0, setComputedF0] = useState(96);
   const [computedShelfLife, setComputedShelfLife] = useState(48);
   const [computedSuggestedPrice, setComputedSuggestedPrice] = useState(18.50);
+  const [appliedImageUrl, setAppliedImageUrl] = useState('https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=800&q=80');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [formStep, setFormStep] = useState(1);
 
@@ -92,22 +152,22 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
   const handleRunAiCheck = () => {
     setAiAnalyzing(true);
     setAiAnalyzedDone(false);
-    setAiStage('Step 1/5: YOLOv8 Object Segmentation (Isolating Crop from Background)...');
+    setAiStage('Step 1/5: Scanning crop photo and isolating produce sample...');
     
     setTimeout(() => {
-      setAiStage('Step 2/5: OpenCV Color Histogram Analysis (Ripeness & Color Spectrum Check)...');
+      setAiStage('Step 2/5: Measuring color maturity and ripeness consistency...');
     }, 800);
 
     setTimeout(() => {
-      setAiStage('Step 3/5: PyTorch Deep CNN Defect Detection (Checking Surface Cracks & Bruising)...');
+      setAiStage('Step 3/5: Inspecting surface for bruising and blemishes...');
     }, 1600);
 
     setTimeout(() => {
-      setAiStage('Step 4/5: Scraping Professional Agricultural Markets for Live Rates...');
+      setAiStage('Step 4/5: Fetching live Agmarknet & eNAM mandi market rates...');
     }, 2400);
 
     setTimeout(() => {
-      setAiStage('Step 5/5: Running Comparative Pricing Matrix on FarmDirect Platform...');
+      setAiStage('Step 5/5: Preparing recommended Grade A/B wholesale pricing...');
     }, 3200);
 
     setTimeout(() => {
@@ -283,7 +343,7 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
             >
               <div className="flex items-center gap-3">
                 <Sparkles className="w-4 h-4 text-emerald-300" />
-                <span>Crop Advisor</span>
+                <span>{L('Crop Advisor')}</span>
               </div>
               <span className="text-[9px] px-1.5 py-0.5 bg-emerald-400/30 text-emerald-200 rounded-full font-bold">AI</span>
             </button>
@@ -298,7 +358,7 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
             >
               <div className="flex items-center gap-3">
                 <FlaskConical className="w-4 h-4 text-emerald-300" />
-                <span>Soil & Fertilizers</span>
+                <span>{L('Soil & Fertilizers')}</span>
               </div>
               <span className="text-[9px] px-1.5 py-0.5 bg-emerald-400/30 text-emerald-200 rounded-full font-bold">NPK</span>
             </button>
@@ -313,7 +373,7 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
             >
               <div className="flex items-center gap-3">
                 <ShieldCheck className="w-4 h-4 text-emerald-300" />
-                <span>Disease Predictor</span>
+                <span>{L('Disease Predictor')}</span>
               </div>
               <span className="text-[9px] px-1.5 py-0.5 bg-rose-500/30 text-rose-200 rounded-full font-bold">AI</span>
             </button>
@@ -328,9 +388,9 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
             >
               <div className="flex items-center gap-3">
                 <Cpu className="w-4 h-4 text-emerald-300" />
-                <span>YOLOv8 Suite</span>
+                <span>{L('Quality Scanner')}</span>
               </div>
-              <span className="text-[9px] px-1.5 py-0.5 bg-amber-400/30 text-amber-200 rounded-full font-bold">CV</span>
+              <span className="text-[9px] px-1.5 py-0.5 bg-amber-400/30 text-amber-200 rounded-full font-bold">AI</span>
             </button>
 
             <button
@@ -343,9 +403,9 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
             >
               <div className="flex items-center gap-3">
                 <GitFork className="w-4 h-4 text-emerald-300" />
-                <span>Fallback Flowchart</span>
+                <span>{L('Spoilage Protection')}</span>
               </div>
-              <span className="text-[9px] px-1.5 py-0.5 bg-amber-400/30 text-amber-200 rounded-full font-bold">VIVA</span>
+              <span className="text-[9px] px-1.5 py-0.5 bg-emerald-400/25 text-emerald-200 rounded-full font-bold">{L('AUTO')}</span>
             </button>
 
             <button
@@ -431,12 +491,12 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
               }`}
             >
               <Settings className="w-4 h-4" />
-              <span>{t('landing.sandbox_btn', 'AI Routing Sandbox')}</span>
+              <span>{t('landing.sandbox_btn', 'Freshness Estimator')}</span>
             </button>
 
             <button 
-              onClick={() => onNavigateToRole('LANDING')}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-red-300 hover:bg-white/10 transition-all"
+              onClick={() => (onLogout ? onLogout() : onNavigateToRole('LANDING'))}
+              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-red-300 hover:bg-white/10 transition-all cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
               <span>{t('nav.logout', 'Logout')}</span>
@@ -447,20 +507,93 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
             <LanguageSelector />
           </div>
 
-          <div className="flex items-center gap-3 pt-2">
-            <div className="w-10 h-10 rounded-full bg-orange-500 text-white font-extrabold flex items-center justify-center text-sm shadow">
+          <div
+            onClick={() => setActiveNav('PROFILE')}
+            className="flex items-center gap-3 pt-2 cursor-pointer hover:bg-white/10 p-2 rounded-xl transition-colors"
+          >
+            <div className="w-10 h-10 rounded-full bg-orange-500 text-white font-extrabold flex items-center justify-center text-sm shadow shrink-0">
               RP
             </div>
             <div className="overflow-hidden">
               <h4 className="text-sm font-extrabold text-white truncate">{farmer.name}</h4>
-              <p className="text-[11px] text-green-300 truncate">My Profile</p>
+              <p className="text-[11px] text-green-300 truncate">{t('nav.profile', 'My Profile')}</p>
             </div>
           </div>
         </div>
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 h-screen overflow-y-auto bg-[#f8fafc] p-6 lg:p-8 space-y-6 relative">
+      <main ref={mainRef} className="flex-1 h-screen overflow-y-auto bg-[#f8fafc] p-4 sm:p-6 lg:p-8 space-y-6 relative">
+        {/* Mobile Top Navigation Bar */}
+        <div className="md:hidden bg-[#16532b] text-white p-3.5 rounded-2xl flex items-center justify-between shadow-md">
+          <div className="flex items-center gap-2.5">
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="p-2 rounded-xl bg-white/15 hover:bg-white/25 cursor-pointer"
+              aria-label="Toggle Menu"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <span className="font-black text-base cursor-pointer" onClick={() => onNavigateToRole('LANDING')}>
+              FarmDirect
+            </span>
+          </div>
+          <LanguageSelector />
+        </div>
+
+        {mobileMenuOpen && (
+          <div className="md:hidden bg-[#16532b] text-white p-3 rounded-2xl grid grid-cols-2 gap-2 shadow-lg">
+            {[
+              { id: 'DASHBOARD', label: t('nav.dashboard', 'Dashboard') },
+              { id: 'PROFILE', label: t('nav.profile', 'My Profile') },
+              { id: 'LIST_CROP', label: t('farmer.nav_list_crop', 'List Crop') },
+              { id: 'LISTINGS', label: t('farmer.nav_my_listings', 'My Listings') },
+              { id: 'MARKET_RATES', label: t('farmer.nav_market_rates', 'Live Rates') },
+              { id: 'LOGISTICS', label: t('farmer.nav_transport', 'Transport') },
+              { id: 'EARNINGS', label: t('farmer.nav_earnings', 'Earnings') },
+              { id: 'SUBSIDIES', label: t('farmer.nav_govt_schemes', 'Govt Schemes') },
+            ].map((item) => (
+              <button
+                key={item.id}
+                onClick={() => {
+                  setActiveNav(item.id as typeof activeNav);
+                  setMobileMenuOpen(false);
+                }}
+                className={`text-left px-3 py-2 rounded-xl text-xs font-bold cursor-pointer ${
+                  activeNav === item.id ? 'bg-[#1d6a38] text-white border border-white/20' : 'bg-white/10 text-green-100'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+            <button
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onNavigateToRole('LANDING');
+              }}
+              className="px-3 py-2 rounded-xl bg-white/10 text-green-100 text-xs font-bold text-left cursor-pointer"
+            >
+              {L('Back to Home')}
+            </button>
+            <button
+              onClick={() => {
+                setMobileMenuOpen(false);
+                if (onLogout) onLogout();
+                else onNavigateToRole('LANDING');
+              }}
+              className="px-3 py-2 rounded-xl bg-rose-900/60 text-rose-100 text-xs font-bold text-left cursor-pointer"
+            >
+              {t('nav.logout', 'Logout')}
+            </button>
+          </div>
+        )}
+
+        {/* Persistent Top-Right Language Switcher for Desktop Sub-Views */}
+        {activeNav !== 'DASHBOARD' && (
+          <div className="hidden md:flex items-center justify-end">
+            <LanguageSelector />
+          </div>
+        )}
         
         {activeNav === 'SUBSIDIES' ? (
           <div className="animate-fade-in-up">
@@ -492,6 +625,7 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
             setAskingPrice(sample.suggestedPrice);
             setComputedSuggestedPrice(sample.suggestedPrice);
             setComputedF0(sample.expectedF0);
+            if (sample.imageUrl) setAppliedImageUrl(sample.imageUrl);
             setAiAnalyzedDone(true);
             resetModalState();
             setActiveNav('LIST_CROP');
@@ -523,6 +657,7 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
             initialCategory={category}
             initialAskingPrice={askingPrice}
             initialF0={computedF0}
+            initialImageUrl={appliedImageUrl}
             onCancel={() => setActiveNav('DASHBOARD')}
             onSubmit={(newCrop) => {
               onAddListing(newCrop);
@@ -610,14 +745,14 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
                 <div>
                   <div className="flex items-center gap-2.5 flex-wrap">
                     <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-                      Namaste, Ramesh Patel 👋
+                      {L('Namaste')}, {farmer.name} 👋
                     </h1>
                     <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200">
-                      Verified Kisan
+                      {L('Verified Kisan')}
                     </span>
                   </div>
                   <p className="text-xs text-slate-500 font-medium mt-1">
-                    Nashik District, Maharashtra • 5 Acres Cultivation • FarmDirect Direct-Wholesale Network
+                    {L('Nashik District, Maharashtra')} • 5 {L('Acres Cultivation')} • {L('FarmDirect Direct-Wholesale Network')}
                   </p>
                 </div>
               </div>
@@ -631,7 +766,7 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
                   className="bg-[#16532b] hover:bg-green-800 text-white font-black text-xs px-5 py-3 rounded-xl shadow-sm transition-all flex items-center gap-2 cursor-pointer"
                 >
                   <PlusCircle className="w-4 h-4" />
-                  <span>List New Harvest</span>
+                  <span>{L('List New Harvest')}</span>
                 </button>
                 <LanguageSelector />
               </div>
@@ -646,13 +781,13 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
                   </div>
                   <div>
                     <span className="bg-slate-950 text-amber-300 text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-wider">
-                      🚨 Live Wholesaler Buy Offer!
+                      🚨 {L('Live Wholesaler Buy Offer!')}
                     </span>
                     <h3 className="text-base font-black text-slate-950 mt-0.5">
-                      Wholesaler Amit Agarwal (Vashi APMC, Mumbai) sent an active buy offer!
+                      {L('Wholesaler Amit Agarwal (Vashi APMC, Mumbai) sent an active buy offer!')}
                     </h3>
                     <p className="text-xs font-bold text-slate-900 mt-0.5">
-                      Batch: 500 kg Desi Red Tomatoes @ ₹16.00/kg • 50/50 Shared Freight Split (Model 2 Tempo)
+                      {L('Batch: 500 kg Desi Red Tomatoes @ ₹16.00/kg • 50/50 Shared Freight Split (Village Tempo)')}
                     </p>
                   </div>
                 </div>
@@ -661,7 +796,7 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
                   className="bg-slate-950 hover:bg-slate-900 text-white font-black px-6 py-2.5 rounded-xl shadow-md transition-all text-xs flex items-center gap-2 shrink-0 cursor-pointer"
                 >
                   <PhoneCall className="w-4 h-4 text-emerald-400" />
-                  <span>Accept & Open Chat</span>
+                  <span>{L('Accept & Open Chat')}</span>
                 </button>
               </div>
             )}
@@ -670,58 +805,62 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs flex flex-col justify-between">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-black text-slate-500 uppercase tracking-wider">Total Sales (Month)</span>
+                  <span className="text-xs font-black text-slate-500 uppercase tracking-wider">{L('Total Sales (Month)')}</span>
                   <div className="w-8 h-8 rounded-xl bg-emerald-50 text-[#16532b] flex items-center justify-center font-bold text-sm">₹</div>
                 </div>
                 <div className="mt-3">
-                  <div className="text-2xl font-black text-slate-900 font-mono">₹42,500</div>
+                  <div className="text-2xl font-black text-slate-900 font-mono">
+                    ₹{(farmerTotalSales > 0 ? farmerTotalSales : 9250).toLocaleString('en-IN')}
+                  </div>
                   <div className="flex items-center gap-1.5 text-xs text-emerald-700 font-bold mt-1">
                     <TrendingUp className="w-3.5 h-3.5" />
-                    <span>+12% vs last month</span>
+                    <span>{liveEscrow.length} {L('Escrow Orders')}</span>
                   </div>
                 </div>
               </div>
 
               <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs flex flex-col justify-between">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-black text-slate-500 uppercase tracking-wider">Active Harvest Lots</span>
+                  <span className="text-xs font-black text-slate-500 uppercase tracking-wider">{L('Active Harvest Lots')}</span>
                   <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center font-bold text-sm">
                     <Package className="w-4 h-4" />
                   </div>
                 </div>
                 <div className="mt-3">
-                  <div className="text-2xl font-black text-slate-900 font-mono">{displayListings.length} Active Lots</div>
-                  <span className="text-xs text-slate-500 font-medium block mt-1">Directly listed on FarmDirect</span>
+                  <div className="text-2xl font-black text-slate-900 font-mono">{displayListings.length} {L('Active Lots')}</div>
+                  <span className="text-xs text-slate-500 font-medium block mt-1">{L('Directly listed on FarmDirect')}</span>
                 </div>
               </div>
 
               <div 
                 onClick={onTriggerSimulatedAlert}
                 className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs flex flex-col justify-between cursor-pointer hover:border-amber-400 transition-all"
-                title="Click to simulate an incoming wholesaler request"
+                title={L('View incoming wholesaler offers')}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-black text-slate-500 uppercase tracking-wider">Incoming Buyer Bids</span>
+                  <span className="text-xs font-black text-slate-500 uppercase tracking-wider">{L('Incoming Buyer Bids')}</span>
                   <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center font-bold text-sm">
                     <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
                   </div>
                 </div>
                 <div className="mt-3">
-                  <div className="text-2xl font-black text-slate-900 font-mono">3 Requests</div>
-                  <span className="text-xs text-amber-700 font-bold block mt-1">1 price negotiation pending</span>
+                  <div className="text-2xl font-black text-slate-900 font-mono">{liveRequests.length} {L('Requests')}</div>
+                  <span className="text-xs text-amber-700 font-bold block mt-1">{pendingBidCount} {L('price negotiation pending')}</span>
                 </div>
               </div>
 
               <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs flex flex-col justify-between">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-black text-slate-500 uppercase tracking-wider">Thermal & Transit Safety</span>
+                  <span className="text-xs font-black text-slate-500 uppercase tracking-wider">{L('Thermal & Transit Safety')}</span>
                   <div className="w-8 h-8 rounded-xl bg-emerald-50 text-[#16532b] flex items-center justify-center font-bold text-sm">
                     <ShieldCheck className="w-4 h-4" />
                   </div>
                 </div>
                 <div className="mt-3">
-                  <div className="text-2xl font-black text-emerald-800 font-mono">Grade A Safe</div>
-                  <span className="text-xs text-slate-500 font-medium block mt-1">Nashik: 29°C • 62% Humidity</span>
+                  <div className="text-2xl font-black text-emerald-800 font-mono">
+                    {liveWeatherSummary.risk === 'LOW' ? L('Grade A Safe') : liveWeatherSummary.risk === 'MODERATE' ? L('Moderate Risk') : L('High Heat Risk')}
+                  </div>
+                  <span className="text-xs text-slate-500 font-medium block mt-1">{L('Nashik')}: {liveWeatherSummary.temp}°C • {liveWeatherSummary.humidity}% {L('Humidity')}</span>
                 </div>
               </div>
             </div>
@@ -736,11 +875,11 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
                   <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#16532b] border border-emerald-200 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
                     <BarChart2 className="w-5 h-5" />
                   </div>
-                  <h4 className="font-black text-sm text-slate-900">Live Mandi Rates</h4>
-                  <p className="text-xs text-slate-500 mt-1 font-medium">Agmarknet & eNAM official auction rates across 15 national mandis.</p>
+                  <h4 className="font-black text-sm text-slate-900">{L('Live Mandi Rates')}</h4>
+                  <p className="text-xs text-slate-500 mt-1 font-medium">{L('Agmarknet & eNAM official auction rates across 15 national mandis.')}</p>
                 </div>
                 <span className="text-xs font-black text-[#16532b] flex items-center gap-1 mt-4">
-                  View Rates &rarr;
+                  {L('View Rates')} &rarr;
                 </span>
               </div>
 
@@ -752,11 +891,11 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
                   <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#16532b] border border-emerald-200 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
                     <Sparkles className="w-5 h-5" />
                   </div>
-                  <h4 className="font-black text-sm text-slate-900">AI Crop Advisor</h4>
-                  <p className="text-xs text-slate-500 mt-1 font-medium">Seasonality, soil chemistry & wholesale demand net profit projections.</p>
+                  <h4 className="font-black text-sm text-slate-900">{L('AI Crop Advisor')}</h4>
+                  <p className="text-xs text-slate-500 mt-1 font-medium">{L('Seasonality, soil chemistry & wholesale demand net profit projections.')}</p>
                 </div>
                 <span className="text-xs font-black text-[#16532b] flex items-center gap-1 mt-4">
-                  Launch Advisor &rarr;
+                  {L('Launch Advisor')} &rarr;
                 </span>
               </div>
 
@@ -768,11 +907,11 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
                   <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-800 border border-teal-200 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
                     <FlaskConical className="w-5 h-5" />
                   </div>
-                  <h4 className="font-black text-sm text-slate-900">Soil & NPK Hub</h4>
-                  <p className="text-xs text-slate-500 mt-1 font-medium">ICAR fertilizer bag dosage calculator and boundary companion crop guide.</p>
+                  <h4 className="font-black text-sm text-slate-900">{L('Soil & NPK Hub')}</h4>
+                  <p className="text-xs text-slate-500 mt-1 font-medium">{L('ICAR fertilizer bag dosage calculator and boundary companion crop guide.')}</p>
                 </div>
                 <span className="text-xs font-black text-[#16532b] flex items-center gap-1 mt-4">
-                  Calculate NPK &rarr;
+                  {L('Calculate NPK')} &rarr;
                 </span>
               </div>
 
@@ -784,11 +923,11 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
                   <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
                     <ShieldCheck className="w-5 h-5" />
                   </div>
-                  <h4 className="font-black text-sm text-slate-900">Disease Diagnostics</h4>
-                  <p className="text-xs text-slate-500 mt-1 font-medium">Computer vision leaf scan for early blight, mildew & curative spray prescription.</p>
+                  <h4 className="font-black text-sm text-slate-900">{L('Disease Diagnostics')}</h4>
+                  <p className="text-xs text-slate-500 mt-1 font-medium">{L('Automated leaf health scan for early blight, mildew & curative spray advice.')}</p>
                 </div>
                 <span className="text-xs font-black text-[#16532b] flex items-center gap-1 mt-4">
-                  Scan Leaf &rarr;
+                  {L('Scan Leaf')} &rarr;
                 </span>
               </div>
             </div>
@@ -800,9 +939,9 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
               <div className="lg:col-span-7 space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-lg font-black text-slate-900">My Active Harvest Listings</h3>
+                    <h3 className="text-lg font-black text-slate-900">{L('My Active Harvest Listings')}</h3>
                     <span className="text-xs font-mono font-bold bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full border border-slate-200">
-                      {displayListings.length} Lots
+                      {displayListings.length} {L('Lots')}
                     </span>
                   </div>
                   <div className="flex items-center gap-3">
@@ -814,13 +953,13 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
                       className="text-xs font-black text-[#16532b] hover:underline cursor-pointer flex items-center gap-1"
                     >
                       <PlusCircle className="w-3.5 h-3.5" />
-                      <span>Add Lot</span>
+                      <span>{L('Add Lot')}</span>
                     </button>
                     <button
                       onClick={() => setActiveNav('LISTINGS')}
                       className="text-xs font-black text-slate-500 hover:text-slate-800 cursor-pointer"
                     >
-                      View All &rarr;
+                      {L('View All')} &rarr;
                     </button>
                   </div>
                 </div>
@@ -838,13 +977,13 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
                           />
                           <div className="absolute bottom-2.5 left-2.5">
                             <span className="bg-white/95 backdrop-blur-md text-red-700 text-[10px] font-black px-2 py-0.5 rounded shadow-xs border border-slate-200">
-                              {crop.category === 'CAT_A' ? 'Cat A Dry' : crop.category === 'CAT_B' ? 'Cat B Medium' : 'Cat C Perishable'}
+                              {crop.category === 'CAT_A' ? L('Cat A Dry') : crop.category === 'CAT_B' ? L('Cat B Medium') : L('Cat C Perishable')}
                             </span>
                           </div>
                           <div className="absolute top-2.5 right-2.5">
                             <span className="bg-white/95 backdrop-blur-md text-emerald-800 text-[10px] font-black px-2 py-0.5 rounded shadow-xs border border-emerald-200 flex items-center gap-1">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                              {crop.currentFreshnessScore}% Fresh
+                              {crop.currentFreshnessScore}% {L('Fresh')}
                             </span>
                           </div>
                         </div>
@@ -859,18 +998,18 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
                           {/* Dual Price Readout */}
                           <div className="bg-emerald-50/70 p-2.5 rounded-xl border border-emerald-200 flex items-center justify-between text-xs font-mono">
                             <div>
-                              <span className="text-[10px] font-bold text-slate-500 block uppercase">Farm-Gate</span>
-                              <span className="text-lg font-black text-[#16532b]">₹{crop.askingPricePerKg}/kg</span>
+                              <span className="text-[10px] font-bold text-slate-500 block uppercase">{L('Farm-Gate')}</span>
+                              <span className="text-lg font-black text-[#16532b]">₹{crop.askingPricePerKg}/{L('kg')}</span>
                             </div>
                             <div className="text-right">
-                              <span className="text-[10px] font-bold text-slate-500 block uppercase">Mandi Equivalent</span>
+                              <span className="text-[10px] font-bold text-slate-500 block uppercase">{L('Mandi Equivalent')}</span>
                               <span className="text-sm font-bold text-slate-800">₹{(crop.askingPricePerKg * 100).toLocaleString('en-IN')}/Q</span>
                             </div>
                           </div>
 
                           <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">
-                            <span>Stock: <strong>{crop.stockKg} kg</strong></span>
-                            <span>{crop.distanceKm} km to Hub</span>
+                            <span>{L('Stock')}: <strong>{crop.stockKg} {L('kg')}</strong></span>
+                            <span>{crop.distanceKm} {L('km to Hub')}</span>
                           </div>
                         </div>
                       </div>
@@ -891,7 +1030,7 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
                           className="flex items-center gap-1 text-[11px] font-black text-amber-800 bg-amber-50 hover:bg-amber-100 px-2.5 py-1.5 rounded-lg border border-amber-200 transition-colors cursor-pointer"
                         >
                           <GitFork className="w-3.5 h-3.5 text-amber-600" />
-                          <span>Fallback Routing</span>
+                          <span>{L('Alternate Routing')}</span>
                         </button>
 
                         <button
@@ -899,7 +1038,7 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
                           className="flex items-center gap-1 text-[11px] font-black text-slate-700 hover:text-slate-950 cursor-pointer"
                         >
                           <MessageSquare className="w-3.5 h-3.5 text-slate-400" />
-                          <span>{crop.activeRequests || 1} Bids</span>
+                          <span>{crop.activeRequests || 1} {L('Bids')}</span>
                         </button>
                       </div>
                     </div>
@@ -915,77 +1054,81 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
                   <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                     <div className="flex items-center gap-2">
                       <div className="w-2.5 h-2.5 rounded-full bg-orange-500 animate-pulse" />
-                      <h4 className="font-black text-sm text-slate-900">Wholesaler Buy Requests</h4>
+                      <h4 className="font-black text-sm text-slate-900">{L('Wholesaler Buy Requests')}</h4>
                     </div>
                     <span className="text-xs font-mono font-bold bg-orange-100 text-orange-800 px-2 py-0.5 rounded-full">
-                      2 Waiting
+                      {pendingBidCount} {L('Waiting')}
                     </span>
                   </div>
 
-                  {/* Bid Card 1 */}
-                  <div className="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-2.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-black text-sm text-slate-900">Amit Agarwal</span>
-                          <span className="text-[10px] font-bold text-slate-500">· Vashi APMC</span>
+                  {liveRequests.length === 0 ? (
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500 font-semibold text-center">
+                      {L('No active wholesaler buy requests yet.')}
+                    </div>
+                  ) : (
+                    liveRequests.slice(0, 4).map((req) => (
+                      <div key={req.id} className="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-black text-sm text-slate-900">{req.wholesaler_name}</span>
+                              <span className="text-[10px] font-bold text-slate-500">· {req.wholesaler_location}</span>
+                            </div>
+                            <p className="text-xs text-slate-600 mt-0.5 font-medium">
+                              {L('Offered for')} <strong>{req.quantity_kg} kg {req.crop_name}</strong>: <span className="text-emerald-700 font-bold font-mono">₹{Number(req.offered_price).toFixed(2)}/kg</span> ({L('Asking')} ₹{Number(req.asking_price).toFixed(2)})
+                            </p>
+                          </div>
+                          <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded border shrink-0 ${
+                            req.status === 'confirmed'
+                              ? 'bg-emerald-100 text-emerald-900 border-emerald-200'
+                              : req.status === 'rejected'
+                              ? 'bg-rose-100 text-rose-900 border-rose-200'
+                              : 'bg-amber-100 text-amber-900 border-amber-200'
+                          }`}>
+                            {req.status === 'confirmed' ? L('Confirmed') : req.status === 'rejected' ? L('Declined') : Number(req.offered_price) >= Number(req.asking_price) ? L('Exact Match') : L('Counter Offer')}
+                          </span>
                         </div>
-                        <p className="text-xs text-slate-600 mt-0.5 font-medium">
-                          Offered for <strong>500 kg Desi Tomatoes</strong>: <span className="text-emerald-700 font-bold font-mono">₹16.00/kg</span> (Asking ₹16.50)
-                        </p>
-                      </div>
-                      <span className="text-[10px] font-black uppercase tracking-wider bg-amber-100 text-amber-900 px-2 py-0.5 rounded border border-amber-200 shrink-0">
-                        Counter Offer
-                      </span>
-                    </div>
 
-                    <div className="flex items-center justify-end gap-2 pt-1 border-t border-slate-200/60">
-                      <button
-                        onClick={() => setActiveNav('CHATS')}
-                        className="bg-[#16532b] hover:bg-green-800 text-white font-black text-xs px-3.5 py-1.5 rounded-lg transition-all shadow-xs cursor-pointer"
-                      >
-                        Respond & Chat
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Bid Card 2 */}
-                  <div className="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-2.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-black text-sm text-slate-900">Rohan Varma</span>
-                          <span className="text-[10px] font-bold text-slate-500">· Pune Gultekdi</span>
+                        <div className="flex items-center justify-end gap-2 pt-1 border-t border-slate-200/60">
+                          {req.status === 'pending' && (
+                            <>
+                              <button
+                                onClick={() => handleRequestAction(req.id, 'rejected')}
+                                disabled={updatingReqId === req.id}
+                                className="bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs px-3 py-1.5 rounded-lg transition-all cursor-pointer"
+                              >
+                                {L('Decline')}
+                              </button>
+                              <button
+                                onClick={() => handleRequestAction(req.id, 'confirmed')}
+                                disabled={updatingReqId === req.id}
+                                className="bg-[#16532b] hover:bg-green-800 text-white font-black text-xs px-3.5 py-1.5 rounded-lg transition-all shadow-xs cursor-pointer"
+                              >
+                                {t('farmer.accept_offer', 'Accept & Lock Escrow')}
+                              </button>
+                            </>
+                          )}
+                          <button
+                            onClick={() => setActiveNav('CHATS')}
+                            className="bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs px-3 py-1.5 rounded-lg transition-all shadow-xs cursor-pointer"
+                          >
+                            {t('farmer.respond_chat', 'Respond & Chat')}
+                          </button>
                         </div>
-                        <p className="text-xs text-slate-600 mt-0.5 font-medium">
-                          Offered for <strong>20 Quintal Red Onions</strong>: <span className="text-emerald-700 font-bold font-mono">₹25.00/kg</span> (Matches Asking)
-                        </p>
                       </div>
-                      <span className="text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-900 px-2 py-0.5 rounded border border-emerald-200 shrink-0">
-                        Exact Match
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-end gap-2 pt-1 border-t border-slate-200/60">
-                      <button
-                        onClick={() => setActiveNav('CHATS')}
-                        className="bg-[#16532b] hover:bg-green-800 text-white font-black text-xs px-3.5 py-1.5 rounded-lg transition-all shadow-xs cursor-pointer"
-                      >
-                        Accept & Lock Escrow
-                      </button>
-                    </div>
-                  </div>
+                    ))
+                  )}
                 </div>
 
-                {/* Section B: Algorithmic Spoilage Mitigation Card */}
+                {/* Section B: Spoilage Mitigation Card */}
                 <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-3">
                   <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
                     <AlertTriangle className="w-4 h-4 text-amber-600" />
-                    <h4 className="font-black text-sm text-slate-900">Sub-Optimal & Spoilage Safety</h4>
+                    <h4 className="font-black text-sm text-slate-900">{L('Sub-Optimal & Spoilage Safety')}</h4>
                   </div>
 
                   <p className="text-xs text-slate-600 leading-relaxed font-medium">
-                    Continuous monitoring prevents food loss. If produce remains unsold past its safe shelf-life window (36h for Cat C), the system automatically suggests fallback local APMC mandis and processing units.
+                    {L('Continuous monitoring prevents food loss. If produce remains unsold past its safe shelf-life window (36h for Cat C), the system automatically suggests nearby APMC mandis and processing units.')}
                   </p>
 
                   <div className="grid grid-cols-2 gap-2.5 pt-1">
@@ -994,7 +1137,7 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
                       className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black border border-slate-200 transition-all cursor-pointer"
                     >
                       <GitFork className="w-3.5 h-3.5 text-emerald-700" />
-                      <span>View Flowchart</span>
+                      <span>{L('View Protection Rules')}</span>
                     </button>
 
                     <button
@@ -1002,7 +1145,7 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
                       className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-black border border-amber-200 transition-all cursor-pointer"
                     >
                       <MapPin className="w-3.5 h-3.5 text-amber-700" />
-                      <span>Nearby Markets</span>
+                      <span>{L('Nearby Markets')}</span>
                     </button>
                   </div>
                 </div>
@@ -1026,79 +1169,69 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               <div className="ui-card p-6 border-t-4 border-t-green-600 flex flex-col justify-between bg-gradient-to-br from-green-50 to-white">
-                <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">Total Earnings</p>
-                <div className="text-3xl font-extrabold text-green-700 mt-2">₹1,42,500</div>
-                <p className="text-xs font-bold text-green-600 mt-2 flex items-center gap-1"><TrendingUp className="w-3 h-3"/> +12% this month</p>
+                <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">{L('Total Earnings')}</p>
+                <div className="text-3xl font-extrabold text-green-700 mt-2">₹{farmerTotalSales.toLocaleString('en-IN')}</div>
+                <p className="text-xs font-bold text-green-600 mt-2 flex items-center gap-1"><TrendingUp className="w-3 h-3"/> {liveEscrow.length} {L('Live Escrow Orders')}</p>
               </div>
               <div className="ui-card p-6 border-t-4 border-t-yellow-500 flex flex-col justify-between">
-                <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">Pending in Escrow</p>
-                <div className="text-3xl font-extrabold text-yellow-600 mt-2">₹14,200</div>
-                <p className="text-xs font-bold text-gray-400 mt-2">Awaiting Delivery</p>
+                <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">{L('Pending in Escrow')}</p>
+                <div className="text-3xl font-extrabold text-yellow-600 mt-2">₹{farmerPendingEscrow.toLocaleString('en-IN')}</div>
+                <p className="text-xs font-bold text-gray-400 mt-2">{L('Awaiting Delivery')}</p>
               </div>
               <div className="ui-card p-6 border-t-4 border-t-blue-500 flex flex-col justify-between">
-                <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">Next Payout</p>
-                <div className="text-3xl font-extrabold text-blue-700 mt-2">Tomorrow</div>
-                <p className="text-xs font-bold text-gray-400 mt-2">Direct to Bank</p>
+                <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">{L('Next Payout')}</p>
+                <div className="text-3xl font-extrabold text-blue-700 mt-2">{L('Tomorrow')}</div>
+                <p className="text-xs font-bold text-gray-400 mt-2">{L('Direct to Bank')}</p>
               </div>
               <div className="ui-card p-6 border-t-4 border-t-purple-500 flex flex-col justify-between">
-                <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">Platform Fees Saved</p>
-                <div className="text-3xl font-extrabold text-purple-700 mt-2">₹4,500</div>
-                <p className="text-xs font-bold text-gray-400 mt-2">Zero Commission Model</p>
+                <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">{L('Platform Fees Saved')}</p>
+                <div className="text-3xl font-extrabold text-purple-700 mt-2">₹{Math.round(farmerTotalSales * 0.08).toLocaleString('en-IN')}</div>
+                <p className="text-xs font-bold text-gray-400 mt-2">{L('Zero Commission Model')}</p>
               </div>
             </div>
 
             <div className="mt-8">
-              <h3 className="text-lg font-extrabold text-gray-900 mb-4">Recent Transactions</h3>
+              <h3 className="text-lg font-extrabold text-gray-900 mb-4">{L('Recent Transactions')}</h3>
               <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="bg-gray-50 text-gray-500 text-xs uppercase font-extrabold border-b border-gray-100">
-                        <th className="px-6 py-4">Transaction ID</th>
-                        <th className="px-6 py-4">Date</th>
-                        <th className="px-6 py-4">Crop Details</th>
-                        <th className="px-6 py-4">Buyer</th>
-                        <th className="px-6 py-4">Amount</th>
-                        <th className="px-6 py-4 text-right">Status</th>
+                        <th className="px-6 py-4">{L('Transaction ID')}</th>
+                        <th className="px-6 py-4">{L('Date')}</th>
+                        <th className="px-6 py-4">{L('Crop Details')}</th>
+                        <th className="px-6 py-4">{L('Buyer')}</th>
+                        <th className="px-6 py-4">{L('Amount')}</th>
+                        <th className="px-6 py-4 text-right">{L('Status')}</th>
                       </tr>
                     </thead>
                     <tbody className="text-sm font-semibold text-gray-700 divide-y divide-gray-100">
-                      <tr className="hover:bg-gray-50/50 transition-colors">
-                        <td className="px-6 py-4 font-mono text-xs text-gray-400">#TRX-8291</td>
-                        <td className="px-6 py-4 text-gray-500">Today, 10:42 AM</td>
-                        <td className="px-6 py-4"><span className="font-extrabold text-gray-900">Desi Tomatoes</span> (200kg)</td>
-                        <td className="px-6 py-4">Amit Agarwal</td>
-                        <td className="px-6 py-4 font-extrabold text-green-700">₹3,200</td>
-                        <td className="px-6 py-4 text-right">
-                          <span className="inline-flex items-center gap-1 bg-yellow-100 text-yellow-700 px-2.5 py-1 rounded-md text-[10px] font-extrabold uppercase">
-                            <Clock className="w-3 h-3" /> Escrow Locked
-                          </span>
-                        </td>
-                      </tr>
-                      <tr className="hover:bg-gray-50/50 transition-colors">
-                        <td className="px-6 py-4 font-mono text-xs text-gray-400">#TRX-8244</td>
-                        <td className="px-6 py-4 text-gray-500">Yesterday</td>
-                        <td className="px-6 py-4"><span className="font-extrabold text-gray-900">Red Onions</span> (500kg)</td>
-                        <td className="px-6 py-4">Amit Agarwal</td>
-                        <td className="px-6 py-4 font-extrabold text-green-700">₹11,000</td>
-                        <td className="px-6 py-4 text-right">
-                          <span className="inline-flex items-center gap-1 bg-green-100 text-green-700 px-2.5 py-1 rounded-md text-[10px] font-extrabold uppercase">
-                            <CheckCircle2 className="w-3 h-3" /> Settled to Bank
-                          </span>
-                        </td>
-                      </tr>
-                      <tr className="hover:bg-gray-50/50 transition-colors">
-                        <td className="px-6 py-4 font-mono text-xs text-gray-400">#TRX-8102</td>
-                        <td className="px-6 py-4 text-gray-500">Aug 02, 2026</td>
-                        <td className="px-6 py-4"><span className="font-extrabold text-gray-900">Potatoes</span> (300kg)</td>
-                        <td className="px-6 py-4">Amit Agarwal</td>
-                        <td className="px-6 py-4 font-extrabold text-green-700">₹4,200</td>
-                        <td className="px-6 py-4 text-right">
-                          <span className="inline-flex items-center gap-1 bg-green-100 text-green-700 px-2.5 py-1 rounded-md text-[10px] font-extrabold uppercase">
-                            <CheckCircle2 className="w-3 h-3" /> Settled to Bank
-                          </span>
-                        </td>
-                      </tr>
+                      {liveEscrow.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="px-6 py-8 text-center text-gray-400 font-semibold">
+                            {L('No escrow settlements recorded yet.')}
+                          </td>
+                        </tr>
+                      ) : (
+                        liveEscrow.map((tx) => (
+                          <tr key={tx.id} className="hover:bg-gray-50/50 transition-colors">
+                            <td className="px-6 py-4 font-mono text-xs text-gray-400">{tx.tx_code}</td>
+                            <td className="px-6 py-4 text-gray-500">{tx.date}</td>
+                            <td className="px-6 py-4"><span className="font-extrabold text-gray-900">{tx.crop_name}</span> ({tx.quantity_kg}kg)</td>
+                            <td className="px-6 py-4">{tx.wholesaler_name}</td>
+                            <td className="px-6 py-4 font-extrabold text-green-700">₹{Number(tx.crop_value || 0).toLocaleString('en-IN')}</td>
+                            <td className="px-6 py-4 text-right">
+                              <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-extrabold uppercase ${
+                                String(tx.status).toLowerCase().includes('settled') || String(tx.status).toLowerCase().includes('released')
+                                  ? 'bg-green-100 text-green-700'
+                                  : 'bg-yellow-100 text-yellow-700'
+                              }`}>
+                                <Clock className="w-3 h-3" /> {tx.status}
+                              </span>
+                            </td>
+                          </tr>
+                        ))
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -1113,7 +1246,7 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
               </div>
               <div>
                 <h2 className="text-2xl font-extrabold text-gray-900">{t('farmer.nav_list_crop', 'Listings')}</h2>
-                <p className="text-sm text-gray-500 font-medium">Manage your active farm-gate inventory.</p>
+                <p className="text-sm text-gray-500 font-medium">{L('Manage your active farm-gate inventory.')}</p>
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -1152,13 +1285,13 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
                   </div>
                   <div className="px-5 pb-5 pt-0 flex items-center justify-between text-xs border-t border-gray-100 pt-3 text-gray-500 font-semibold">
                     <span className="flex items-center gap-1.5">
-                      <Eye className="w-4 h-4 text-gray-400" /> {crop.views} views
+                      <Eye className="w-4 h-4 text-gray-400" /> {crop.views} {L('views')}
                     </span>
                     <button 
                       onClick={() => setActiveNav('CHATS')}
                       className="flex items-center gap-1.5 text-orange-600 hover:text-orange-700 font-extrabold cursor-pointer"
                     >
-                      <MessageSquare className="w-4 h-4" /> {crop.activeRequests} requests
+                      <MessageSquare className="w-4 h-4" /> {crop.activeRequests} {L('requests')}
                     </button>
                   </div>
                 </div>
@@ -1166,7 +1299,7 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
               
               {farmerListings.length === 0 && (
                 <div className="col-span-full bg-white rounded-2xl shadow-sm border border-gray-100 p-8 text-center text-gray-500">
-                  You have no active listings.
+                  {L('You have no active listings.')}
                 </div>
               )}
             </div>
@@ -1178,12 +1311,12 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
                 <Bell className="w-6 h-6" />
               </div>
               <div>
-                <h2 className="text-2xl font-extrabold text-gray-900">Notifications</h2>
-                <p className="text-sm text-gray-500 font-medium">Stay updated with your latest alerts and updates.</p>
+                <h2 className="text-2xl font-extrabold text-gray-900">{L('Notifications')}</h2>
+                <p className="text-sm text-gray-500 font-medium">{L('Stay updated with your latest alerts and updates.')}</p>
               </div>
             </div>
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 text-center text-gray-500">
-               No new notifications at the moment.
+               {L('No new notifications at the moment.')}
             </div>
           </div>
         ) : (
@@ -1191,9 +1324,9 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
             <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center text-[#16532b] mb-6 shadow-inner animate-pulse-glow">
               <Construction className="w-10 h-10" />
             </div>
-            <h2 className="text-2xl font-extrabold text-gray-900 mb-2">{t('farmer.module_unlocked_title', 'Module Unlocked in Phase 2')}</h2>
+            <h2 className="text-2xl font-extrabold text-gray-900 mb-2">{t('farmer.module_unlocked_title', 'Feature Coming Soon')}</h2>
             <p className="text-gray-500 max-w-md font-medium leading-relaxed">
-              {t('farmer.module_unlocked_desc', { module: activeNav, defaultValue: `The ${activeNav} module is part of the next scheduled release. It will include detailed data exports.` })}
+              {t('farmer.module_unlocked_desc', { module: activeNav, defaultValue: `The ${activeNav} workspace is currently being rolled out for your district.` })}
             </p>
             <button
               onClick={() => setActiveNav('DASHBOARD')}
@@ -1219,9 +1352,18 @@ export const FarmerPanel: React.FC<FarmerPanelProps> = ({
       <AiAssistantModal 
         isOpen={isAiAssistantOpen} 
         onClose={() => setIsAiAssistantOpen(false)} 
+        role="FARMER"
+        userPhone={farmer.phoneReal || '+91 98221 45892'}
+        userName={farmer.name}
+        onNavigateTab={(tab) => setActiveNav(tab as typeof activeNav)}
         onOpenCropAdvisor={() => {
           setIsAiAssistantOpen(false);
           setActiveNav('CROP_ADVISOR');
+        }}
+        onActionExecuted={(res) => {
+          if (res?.action_type === 'CREATE_CROP_LISTING') {
+            setActiveNav('LISTINGS');
+          }
         }}
       />
 

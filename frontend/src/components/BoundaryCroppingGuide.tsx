@@ -247,7 +247,7 @@ export const BoundaryCroppingGuide: React.FC = () => {
             </div>
             <h5 className="text-2xl font-black text-slate-900">{currentData.mainCrop}</h5>
             <p className="text-xs text-slate-500 max-w-md mx-auto">
-              Main harvest batch destined for high-purity FarmDirect wholesale listing (Targeted Quality Grade F₀ ≥ 94%).
+              Main harvest batch destined for high-purity FarmDirect wholesale listing (Targeted Grade A Quality ≥ 94%).
             </p>
           </div>
 

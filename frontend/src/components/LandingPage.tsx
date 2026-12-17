@@ -5,10 +5,10 @@ import {
   Users, Building2, TrendingUp, PhoneCall, Scale, LogIn, Sparkles, UserCheck, LogOut
 } from 'lucide-react';
 import { LanguageSelector } from './LanguageSelector';
-import { useTranslation } from 'react-i18next';
+import { useAppText } from '../locales/useAppText';
 
 interface LandingPageProps {
-  onOpenAuth: (role?: 'FARMER' | 'WHOLESALER' | 'LOGISTICS', mode?: 'LOGIN' | 'SIGNUP') => void;
+  onOpenAuth: (role?: 'FARMER' | 'WHOLESALER' | 'LOGISTICS', mode?: 'LOGIN' | 'SIGNUP', lockRole?: boolean) => void;
   onSelectRole: (role: 'FARMER' | 'WHOLESALER' | 'LOGISTICS' | 'SANDBOX' | 'MARKET') => void;
   currentUser?: {
     name: string;
@@ -23,7 +23,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   currentUser,
   onLogout
 }) => {
-  const { t } = useTranslation();
+  const { L } = useAppText();
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-900 font-sans selection:bg-emerald-600 selection:text-white flex flex-col">
@@ -45,10 +45,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
             <div>
               <span className="text-2xl font-black tracking-tight text-slate-900 flex items-center gap-1.5">
-                FarmDirect <span className="text-xs bg-emerald-100 text-[#16532b] px-2 py-0.5 rounded-md font-bold uppercase tracking-wider border border-emerald-300">National</span>
+                {L('FarmDirect')} <span className="text-xs bg-emerald-100 text-[#16532b] px-2 py-0.5 rounded-md font-bold uppercase tracking-wider border border-emerald-300">{L('National')}</span>
               </span>
               <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider hidden sm:block">
-                Direct Farm-Gate to Wholesale Exchange
+                {L('Direct Farm-Gate to Wholesale Exchange')}
               </p>
             </div>
           </div>
@@ -58,50 +58,44 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <button 
               onClick={() => {
                 if (currentUser && currentUser.role === 'FARMER') onSelectRole('FARMER');
-                else onOpenAuth('FARMER');
+                else onOpenAuth('FARMER', 'LOGIN', true);
               }} 
               className="px-3 py-2 rounded-xl text-slate-700 hover:text-[#16532b] hover:bg-emerald-50 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer flex items-center gap-1.5 select-none"
             >
-              <span>🧑‍🌾 Kisan Portal</span>
+              <span>🧑‍🌾 {L('Kisan Portal')}</span>
             </button>
             <button 
               onClick={() => {
                 if (currentUser && currentUser.role === 'WHOLESALER') onSelectRole('WHOLESALER');
-                else onOpenAuth('WHOLESALER');
+                else onOpenAuth('WHOLESALER', 'LOGIN', true);
               }} 
               className="px-3 py-2 rounded-xl text-slate-700 hover:text-[#16532b] hover:bg-emerald-50 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer flex items-center gap-1.5 select-none"
             >
-              <span>🏢 Wholesaler Exchange</span>
+              <span>🏢 {L('Wholesaler Exchange')}</span>
             </button>
             <button 
               onClick={() => {
                 if (currentUser) onSelectRole('LOGISTICS');
-                else onOpenAuth('LOGISTICS');
+                else onOpenAuth('LOGISTICS', 'LOGIN', true);
               }} 
               className="px-3 py-2 rounded-xl text-slate-700 hover:text-[#16532b] hover:bg-emerald-50 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer flex items-center gap-1.5 select-none"
             >
               <Truck className="w-3.5 h-3.5 text-[#16532b]" />
-              <span>Transport & Fleet</span>
+              <span>{L('Transport & Fleet')}</span>
             </button>
             <button 
-              onClick={() => {
-                if (currentUser) onSelectRole('MARKET');
-                else onOpenAuth('FARMER');
-              }} 
+              onClick={() => onSelectRole('MARKET')} 
               className="px-3 py-2 rounded-xl text-emerald-800 hover:bg-emerald-50 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer flex items-center gap-1.5 select-none font-black"
             >
               <BarChart2 className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Live Mandi Rates</span>
+              <span>{L('Live Mandi Rates')}</span>
             </button>
             <button 
-              onClick={() => {
-                if (currentUser) onSelectRole('SANDBOX');
-                else onOpenAuth('FARMER');
-              }} 
+              onClick={() => onSelectRole('SANDBOX')} 
               className="px-3 py-2 rounded-xl text-slate-600 hover:text-amber-800 hover:bg-amber-50 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer flex items-center gap-1.5 select-none"
             >
               <Activity className="w-3.5 h-3.5 text-amber-600" />
-              <span>Decay Simulator</span>
+              <span>{L('Freshness Estimator')}</span>
             </button>
           </nav>
 
@@ -130,18 +124,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             ) : (
               <>
                 <button 
-                  onClick={() => onOpenAuth('FARMER', 'LOGIN')}
+                  onClick={() => onOpenAuth('FARMER', 'LOGIN', false)}
                   className="group relative overflow-hidden text-xs font-bold text-slate-700 hover:text-[#16532b] bg-slate-100 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 px-4 py-2 rounded-xl transition-all duration-300 hover:scale-105 active:scale-95 shadow-2xs hover:shadow-md cursor-pointer flex items-center gap-1.5 select-none"
                 >
                   <LogIn className="w-3.5 h-3.5 text-slate-500 group-hover:text-[#16532b] transition-colors" />
-                  <span>Sign In</span>
+                  <span>{L('Sign In')}</span>
                 </button>
 
                 <button 
-                  onClick={() => onOpenAuth('FARMER', 'SIGNUP')}
+                  onClick={() => onOpenAuth('FARMER', 'SIGNUP', false)}
                   className="group relative overflow-hidden bg-gradient-to-r from-[#16532b] via-[#1a6234] to-[#16532b] hover:from-[#134925] hover:to-[#175b30] text-white text-xs font-black px-5 py-2.5 rounded-xl shadow-md shadow-emerald-900/20 hover:shadow-xl hover:shadow-emerald-900/35 transition-all duration-300 hover:scale-105 active:scale-95 flex items-center gap-1.5 cursor-pointer select-none before:absolute before:inset-0 before:-translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent hover:before:translate-x-full before:transition-transform before:duration-700"
                 >
-                  <span>Get Started Free</span>
+                  <span>{L('Get Started Free')}</span>
                   <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                 </button>
               </>
@@ -158,16 +152,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-black text-[#16532b] animate-fade-in shadow-2xs">
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              <span>Zero Middlemen • Certified Dual Pricing (₹/kg & ₹/Quintal)</span>
+              <span>{L('Zero Middlemen • Certified Dual Pricing (₹/kg & ₹/Quintal)')}</span>
             </div>
 
             <h1 className="text-4xl sm:text-6xl font-black text-slate-900 tracking-tight leading-tight">
-              Sell Fresh Harvests Directly.<br />
-              <span className="text-[#16532b]">Get the Price You Deserve.</span>
+              {L('Sell Fresh Harvests Directly.')}<br />
+              <span className="text-[#16532b]">{L('Get the Price You Deserve.')}</span>
             </h1>
 
             <p className="text-base sm:text-lg text-slate-600 font-medium leading-relaxed max-w-2xl mx-auto">
-              Connect farm-gate produce directly to verified wholesale buyers across India. Backed by computer vision quality grading, real-time biological shelf-life tracking, and 50/50 logistics escrow.
+              {L('Connect farm-gate produce directly to verified wholesale buyers across India. Backed by computer vision quality grading, real-time biological shelf-life tracking, and 50/50 logistics escrow.')}
             </p>
 
             {/* Dynamic Interactive Role Action CTAs (Strictly Protected - Prompts Login) */}
@@ -177,12 +171,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <button
                 onClick={() => {
                   if (currentUser && currentUser.role === 'FARMER') onSelectRole('FARMER');
-                  else onOpenAuth('FARMER');
+                  else onOpenAuth('FARMER', 'LOGIN', true);
                 }}
                 className="group relative overflow-hidden w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-[#16532b] via-[#1d6b38] to-[#16532b] hover:from-[#124523] hover:to-[#165e31] text-white font-black text-base shadow-lg shadow-emerald-950/25 hover:shadow-2xl hover:shadow-emerald-900/40 transition-all duration-300 hover:scale-[1.05] active:scale-[0.96] active:translate-y-0.5 flex items-center justify-center gap-3 cursor-pointer ring-4 ring-emerald-500/10 hover:ring-emerald-500/30 border border-emerald-400/20 select-none touch-manipulation before:absolute before:inset-0 before:-translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/25 before:to-transparent hover:before:translate-x-full before:transition-transform before:duration-700"
               >
                 <span className="text-2xl group-hover:scale-125 transition-transform duration-300">🧑‍🌾</span>
-                <span>Enter as Farmer (Kisan Portal)</span>
+                <span>{L('Enter as Farmer (Kisan Portal)')}</span>
                 <ArrowRight className="w-5 h-5 group-hover:translate-x-2 transition-transform duration-300 text-emerald-300" />
               </button>
 
@@ -190,12 +184,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <button
                 onClick={() => {
                   if (currentUser && currentUser.role === 'WHOLESALER') onSelectRole('WHOLESALER');
-                  else onOpenAuth('WHOLESALER');
+                  else onOpenAuth('WHOLESALER', 'LOGIN', true);
                 }}
                 className="group relative overflow-hidden w-full sm:w-auto px-8 py-4 rounded-2xl bg-white hover:bg-emerald-50/40 text-slate-900 font-black text-base border-2 border-slate-300 hover:border-[#16532b] shadow-md hover:shadow-2xl hover:shadow-emerald-900/15 transition-all duration-300 hover:scale-[1.05] active:scale-[0.96] active:translate-y-0.5 flex items-center justify-center gap-3 cursor-pointer ring-4 ring-slate-100 hover:ring-emerald-500/20 select-none touch-manipulation before:absolute before:inset-0 before:-translate-x-full before:bg-gradient-to-r before:from-transparent before:via-emerald-500/10 before:to-transparent hover:before:translate-x-full before:transition-transform before:duration-700"
               >
                 <span className="text-2xl group-hover:scale-125 transition-transform duration-300">🏢</span>
-                <span>Enter as Wholesaler (Trade Exchange)</span>
+                <span>{L('Enter as Wholesaler (Trade Exchange)')}</span>
                 <ArrowRight className="w-5 h-5 group-hover:translate-x-2 transition-transform duration-300 text-[#16532b]" />
               </button>
 
@@ -203,25 +197,25 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <button
                 onClick={() => {
                   if (currentUser) onSelectRole('LOGISTICS');
-                  else onOpenAuth('LOGISTICS');
+                  else onOpenAuth('LOGISTICS', 'LOGIN', true);
                 }}
                 className="group relative overflow-hidden w-full sm:w-auto px-7 py-4 rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 hover:from-amber-100 hover:to-orange-100 text-amber-950 font-black text-base border-2 border-amber-300 hover:border-amber-500 shadow-md hover:shadow-2xl hover:shadow-amber-900/15 transition-all duration-300 hover:scale-[1.05] active:scale-[0.96] active:translate-y-0.5 flex items-center justify-center gap-2.5 cursor-pointer ring-4 ring-amber-100 hover:ring-amber-400/30 select-none touch-manipulation before:absolute before:inset-0 before:-translate-x-full before:bg-gradient-to-r before:from-transparent before:via-amber-400/20 before:to-transparent hover:before:translate-x-full before:transition-transform before:duration-700"
               >
                 <Truck className="w-5 h-5 text-amber-700 group-hover:scale-125 group-hover:-rotate-6 transition-transform duration-300" />
-                <span>Transport Hub</span>
+                <span>{L('Transport Hub')}</span>
               </button>
             </div>
 
             {/* Quick Proof Badges */}
             <div className="flex flex-wrap items-center justify-center gap-6 pt-3 text-xs font-bold text-slate-500 select-none">
               <span className="flex items-center gap-1.5 hover:text-slate-800 transition-colors">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" /> ICAR Standardized Dosages
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" /> {L('ICAR Standardized Dosages')}
               </span>
               <span className="flex items-center gap-1.5 hover:text-slate-800 transition-colors">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Live Agmarknet APMC Auctions
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" /> {L('Live Agmarknet APMC Auctions')}
               </span>
               <span className="flex items-center gap-1.5 hover:text-slate-800 transition-colors">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Multi-Carrier Transport Integration
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" /> {L('Multi-Carrier Transport Integration')}
               </span>
             </div>
 
@@ -232,19 +226,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center divide-y md:divide-y-0 md:divide-x divide-slate-200">
               <div className="space-y-1 hover:scale-105 transition-transform duration-200 cursor-default">
                 <div className="text-3xl font-black text-[#16532b] font-mono">₹48.6 Cr+</div>
-                <div className="text-xs font-bold text-slate-500 uppercase tracking-wide">Direct Trade Volume</div>
+                <div className="text-xs font-bold text-slate-500 uppercase tracking-wide">{L('Direct Trade Volume')}</div>
               </div>
               <div className="space-y-1 pt-4 md:pt-0 hover:scale-105 transition-transform duration-200 cursor-default">
                 <div className="text-3xl font-black text-slate-900 font-mono">14,200+</div>
-                <div className="text-xs font-bold text-slate-500 uppercase tracking-wide">Registered Farmers</div>
+                <div className="text-xs font-bold text-slate-500 uppercase tracking-wide">{L('Registered Farmers')}</div>
               </div>
               <div className="space-y-1 pt-4 md:pt-0 hover:scale-105 transition-transform duration-200 cursor-default">
                 <div className="text-3xl font-black text-slate-900 font-mono">3,450+</div>
-                <div className="text-xs font-bold text-slate-500 uppercase tracking-wide">Verified Wholesalers</div>
+                <div className="text-xs font-bold text-slate-500 uppercase tracking-wide">{L('Verified Wholesalers')}</div>
               </div>
               <div className="space-y-1 pt-4 md:pt-0 hover:scale-105 transition-transform duration-200 cursor-default">
                 <div className="text-3xl font-black text-emerald-700 font-mono">15 Mandis</div>
-                <div className="text-xs font-bold text-slate-500 uppercase tracking-wide">Connected APMC Yards</div>
+                <div className="text-xs font-bold text-slate-500 uppercase tracking-wide">{L('Connected APMC Yards')}</div>
               </div>
             </div>
           </div>
@@ -257,13 +251,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           <div className="text-center space-y-2">
             <span className="text-xs font-black uppercase tracking-wider text-[#16532b] bg-emerald-100 px-3 py-1 rounded-full border border-emerald-300 shadow-2xs">
-              Integrated National Multi-Carrier Transport Network
+              {L('Integrated National Multi-Carrier Transport Network')}
             </span>
             <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
-              From Hyperlocal Bike Couriers to 32-ft Intercity Freight
+              {L('From Hyperlocal Bike Couriers to 32-ft Intercity Freight')}
             </h2>
             <p className="text-xs text-slate-500 font-medium max-w-xl mx-auto">
-              Our 50/50 logistics escrow automatically integrates with India's leading on-demand aggregators and commercial fleets for seamless farm-gate dispatch.
+              {L("Our 50/50 logistics escrow automatically integrates with India's leading on-demand aggregators and commercial fleets for seamless farm-gate dispatch.")}
             </p>
           </div>
 
@@ -273,16 +267,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <div 
               onClick={() => {
                 if (currentUser) onSelectRole('LOGISTICS');
-                else onOpenAuth('LOGISTICS');
+                else onOpenAuth('LOGISTICS', 'LOGIN', true);
               }}
               className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-3.5 hover:border-[#16532b] hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer group select-none"
             >
               <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
                 <Truck className="w-5 h-5 text-[#16532b] group-hover:scale-110 transition-transform" />
-                <h3 className="font-black text-sm text-slate-900">1. On-Demand Mini-Trucks</h3>
+                <h3 className="font-black text-sm text-slate-900">{L('1. On-Demand Mini-Trucks')}</h3>
               </div>
               <p className="text-xs text-slate-600 leading-relaxed font-medium">
-                Tata Ace (Chota Hathi), Bolero Maxi Truck & 14-ft commercial vehicles for intra-city and district APMC transport.
+                {L('Tata Ace (Chota Hathi), Bolero Maxi Truck & 14-ft commercial vehicles for intra-city and district APMC transport.')}
               </p>
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {['Porter', 'MOVER', 'LetsTransport', 'Lalamove', 'Blowhorn'].map(brand => (
@@ -300,16 +294,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <div 
               onClick={() => {
                 if (currentUser) onSelectRole('LOGISTICS');
-                else onOpenAuth('LOGISTICS');
+                else onOpenAuth('LOGISTICS', 'LOGIN', true);
               }}
               className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-3.5 hover:border-blue-500 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer group select-none"
             >
               <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
                 <Navigation className="w-5 h-5 text-blue-600 group-hover:scale-110 transition-transform" />
-                <h3 className="font-black text-sm text-slate-900">2. Same-Day Hyperlocal Couriers</h3>
+                <h3 className="font-black text-sm text-slate-900">{L('2. Same-Day Hyperlocal Couriers')}</h3>
               </div>
               <p className="text-xs text-slate-600 leading-relaxed font-medium">
-                Under 20 kg express logistics for fresh quality test samples, pathology checks, and urgent farm supplies.
+                {L('Under 20 kg express logistics for fresh quality test samples, pathology checks, and urgent farm supplies.')}
               </p>
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {['Borzo (Wefast)', 'Dunzo', 'Shadowfax'].map(brand => (
@@ -327,16 +321,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <div 
               onClick={() => {
                 if (currentUser) onSelectRole('LOGISTICS');
-                else onOpenAuth('LOGISTICS');
+                else onOpenAuth('LOGISTICS', 'LOGIN', true);
               }}
               className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-3.5 hover:border-amber-500 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer group select-none"
             >
               <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
                 <Layers className="w-5 h-5 text-[#ea580c] group-hover:scale-110 transition-transform" />
-                <h3 className="font-black text-sm text-slate-900">3. Long-Haul FTL Commercial Trucks</h3>
+                <h3 className="font-black text-sm text-slate-900">{L('3. Long-Haul FTL Commercial Trucks')}</h3>
               </div>
               <p className="text-xs text-slate-600 leading-relaxed font-medium">
-                Full Truckload (FTL) 32-ft containers, multi-ton trailers, and inter-state trade corridors with live route tracking.
+                {L('Full Truckload (FTL) 32-ft containers, multi-ton trailers, and inter-state trade corridors with live route tracking.')}
               </p>
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {['Vahak', 'WheelsEye', 'BlackBuck'].map(brand => (
@@ -356,11 +350,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <button
               onClick={() => {
                 if (currentUser) onSelectRole('LOGISTICS');
-                else onOpenAuth('LOGISTICS');
+                else onOpenAuth('LOGISTICS', 'LOGIN', true);
               }}
               className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-emerald-50 text-[#16532b] font-black text-xs border border-emerald-300 shadow-2xs hover:shadow-md hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer select-none"
             >
-              <span>Explore full Transport Command Center & Live Google Maps tracking</span>
+              <span>{L('Explore full Transport Command Center & Live Google Maps tracking')}</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
             </button>
           </div>
@@ -371,9 +365,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <section className="bg-white py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           <div className="text-center space-y-3">
-            <h2 className="text-3xl font-black text-slate-900">How FarmDirect Works</h2>
+            <h2 className="text-3xl font-black text-slate-900">{L('How FarmDirect Works')}</h2>
             <p className="text-sm text-slate-500 font-medium max-w-xl mx-auto">
-              A scientific 3-step pipeline engineered for agricultural efficiency, transparency, and rapid liquidation.
+              {L('Three simple steps connecting Indian farmers directly with verified wholesale buyers.')}
             </p>
           </div>
 
@@ -381,48 +375,45 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <div 
               onClick={() => {
                 if (currentUser && currentUser.role === 'FARMER') onSelectRole('FARMER');
-                else onOpenAuth('FARMER');
+                else onOpenAuth('FARMER', 'LOGIN', true);
               }}
               className="p-6 rounded-3xl bg-slate-50 border border-slate-200 space-y-4 hover:border-[#16532b] hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 cursor-pointer select-none group"
             >
               <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-[#16532b] flex items-center justify-center font-black text-lg group-hover:scale-110 transition-transform">
                 1
               </div>
-              <h3 className="text-lg font-black text-slate-900 group-hover:text-[#16532b] transition-colors">AI Computer Vision Quality Grading</h3>
+              <h3 className="text-lg font-black text-slate-900 group-hover:text-[#16532b] transition-colors">{L('Automated Crop Quality Grading')}</h3>
               <p className="text-xs text-slate-600 font-medium leading-relaxed">
-                Farmer uploads crop harvest photo. YOLOv8 neural network instantly detects skin defects, computes Initial Quality Grade F₀ (≥80% for Grade A), and suggests fair farm-gate pricing.
+                {L('Upload a harvest photo to verify ripeness, detect surface defects, and receive an instant fair market price recommendation.')}
               </p>
             </div>
 
             <div 
-              onClick={() => {
-                if (currentUser) onSelectRole('SANDBOX');
-                else onOpenAuth('FARMER');
-              }}
+              onClick={() => onSelectRole('SANDBOX')}
               className="p-6 rounded-3xl bg-slate-50 border border-slate-200 space-y-4 hover:border-amber-500 hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 cursor-pointer select-none group"
             >
               <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center font-black text-lg group-hover:scale-110 transition-transform">
                 2
               </div>
-              <h3 className="text-lg font-black text-slate-900 group-hover:text-amber-800 transition-colors">Real-Time Biological Shelf-Life Decay</h3>
+              <h3 className="text-lg font-black text-slate-900 group-hover:text-amber-800 transition-colors">{L('Real-Time Freshness & Spoilage Protection')}</h3>
               <p className="text-xs text-slate-600 font-medium leading-relaxed">
-                Produce quality recalibrates dynamically using kinetics equation F(t) = F₀ · e^-λt against live transit temperatures. If produce nears expiry, fallback APMC routing activates automatically.
+                {L('Continuously tracks produce shelf life using harvest timing and live route weather to route perishable crops safely before quality drops.')}
               </p>
             </div>
 
             <div 
               onClick={() => {
                 if (currentUser && currentUser.role === 'WHOLESALER') onSelectRole('WHOLESALER');
-                else onOpenAuth('WHOLESALER');
+                else onOpenAuth('WHOLESALER', 'LOGIN', true);
               }}
               className="p-6 rounded-3xl bg-slate-50 border border-slate-200 space-y-4 hover:border-blue-500 hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 cursor-pointer select-none group"
             >
               <div className="w-12 h-12 rounded-2xl bg-blue-100 text-blue-800 flex items-center justify-center font-black text-lg group-hover:scale-110 transition-transform">
                 3
               </div>
-              <h3 className="text-lg font-black text-slate-900 group-hover:text-blue-700 transition-colors">50/50 Multi-Carrier Freight Escrow</h3>
+              <h3 className="text-lg font-black text-slate-900 group-hover:text-blue-700 transition-colors">{L('50/50 Multi-Carrier Freight Escrow')}</h3>
               <p className="text-xs text-slate-600 font-medium leading-relaxed">
-                Wholesaler locks total trade + freight in digital escrow. Driver receives 100% advance. Farmer pays zero upfront cash—settled automatically upon safe farm-to-mandi delivery.
+                {L('Wholesaler locks total trade + freight in digital escrow. Driver receives 100% advance. Farmer pays zero upfront cash—settled automatically upon safe farm-to-mandi delivery.')}
               </p>
             </div>
           </div>
@@ -437,8 +428,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <Sprout className="w-5 h-5" />
             </div>
             <div>
-              <span className="font-black text-sm text-white">FarmDirect Technologies</span>
-              <p className="text-[11px] text-slate-400">Institutional Direct Agricultural Exchange Protocol</p>
+              <span className="font-black text-sm text-white">{L('FarmDirect Technologies')}</span>
+              <p className="text-[11px] text-slate-400">{L('Institutional Direct Agricultural Exchange Protocol')}</p>
             </div>
           </div>
 
@@ -446,43 +437,40 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <button 
               onClick={() => {
                 if (currentUser && currentUser.role === 'FARMER') onSelectRole('FARMER');
-                else onOpenAuth('FARMER');
+                else onOpenAuth('FARMER', 'LOGIN', true);
               }} 
               className="hover:text-white hover:scale-105 active:scale-95 transition-all px-2 py-1 rounded-lg cursor-pointer"
             >
-              Kisan Portal
+              {L('Kisan Portal')}
             </button>
             <button 
               onClick={() => {
                 if (currentUser && currentUser.role === 'WHOLESALER') onSelectRole('WHOLESALER');
-                else onOpenAuth('WHOLESALER');
+                else onOpenAuth('WHOLESALER', 'LOGIN', true);
               }} 
               className="hover:text-white hover:scale-105 active:scale-95 transition-all px-2 py-1 rounded-lg cursor-pointer"
             >
-              Wholesaler Exchange
+              {L('Wholesaler Exchange')}
             </button>
             <button 
               onClick={() => {
                 if (currentUser) onSelectRole('LOGISTICS');
-                else onOpenAuth('LOGISTICS');
+                else onOpenAuth('LOGISTICS', 'LOGIN', true);
               }} 
               className="hover:text-white hover:scale-105 active:scale-95 transition-all px-2 py-1 rounded-lg cursor-pointer"
             >
-              Transport Networks
+              {L('Transport Networks')}
             </button>
             <button 
-              onClick={() => {
-                if (currentUser) onSelectRole('MARKET');
-                else onOpenAuth('FARMER');
-              }} 
+              onClick={() => onSelectRole('MARKET')} 
               className="hover:text-white hover:scale-105 active:scale-95 transition-all px-2 py-1 rounded-lg cursor-pointer"
             >
-              Agmarknet Rates
+              {L('Agmarknet Rates')}
             </button>
           </div>
 
           <div className="text-slate-500 font-mono text-[11px]">
-            © 2026 FarmDirect · Built for Indian Agricultural Trade
+            {L('© 2026 FarmDirect · Built for Indian Agricultural Trade')}
           </div>
         </div>
       </footer>

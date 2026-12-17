@@ -5,14 +5,16 @@ import {
   Microscope, Stethoscope
 } from 'lucide-react';
 import { REAL_DISEASE_SAMPLES, type RealDiseaseSample } from '../data/realDataset';
-import { useTranslation } from 'react-i18next';
+import { useAppText } from '../locales/useAppText';
+import { api } from '../api';
 
 export const DiseasePredictorView: React.FC = () => {
-  const { t, i18n } = useTranslation();
-  const currentLang = i18n.language || 'en';
+  const { L } = useAppText();
 
   const [selectedSample, setSelectedSample] = useState<RealDiseaseSample>(REAL_DISEASE_SAMPLES[0]);
   const [customImage, setCustomImage] = useState<string | null>(null);
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [liveDiagnosis, setLiveDiagnosis] = useState<any>(null);
   const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
   const [analysisDone, setAnalysisDone] = useState<boolean>(true);
   const [scanStep, setScanStep] = useState<string>('Done');
@@ -20,7 +22,8 @@ export const DiseasePredictorView: React.FC = () => {
   const handleSelectSample = (sample: RealDiseaseSample) => {
     setSelectedSample(sample);
     setCustomImage(null);
-    runAiScan();
+    setUploadedFile(null);
+    runAiScan(null, sample.imageUrl, sample.id);
   };
 
   const handleCustomUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -29,30 +32,45 @@ export const DiseasePredictorView: React.FC = () => {
 
     const url = URL.createObjectURL(file);
     setCustomImage(url);
-    runAiScan();
+    setUploadedFile(file);
+    runAiScan(file, undefined, 'custom');
   };
 
-  const runAiScan = () => {
+  const runAiScan = async (fileParam?: File | null, urlParam?: string, sampleHint?: string) => {
+    const fileToSend = fileParam !== undefined ? fileParam : uploadedFile;
+    const urlToSend = fileToSend ? undefined : (urlParam || selectedSample.imageUrl);
     setIsAnalyzing(true);
     setAnalysisDone(false);
-    setScanStep('Step 1/3: YOLOv8 Leaf Edge Segmentation & Clean...');
+    setScanStep('Step 1/3: Scanning leaf edges and isolating foliage...');
 
-    setTimeout(() => {
-      setScanStep('Step 2/3: Residual CNN Feature Extraction...');
-    }, 500);
+    setTimeout(() => setScanStep('Step 2/3: Measuring green chlorophyll, chlorosis & dark lesions...'), 350);
 
-    setTimeout(() => {
-      setScanStep('Step 3/3: Evaluating Against Plant Pathology Taxonomy...');
-    }, 1000);
-
-    setTimeout(() => {
+    try {
+      const res = await api.predictDisease({
+        file: fileToSend,
+        imageUrl: urlToSend,
+        sampleType: sampleHint || selectedSample.id,
+      });
+      setScanStep('Step 3/3: Matching symptoms with agronomic disease database...');
+      setLiveDiagnosis(res);
+    } catch {
+      setLiveDiagnosis(null);
+    } finally {
       setIsAnalyzing(false);
       setAnalysisDone(true);
       setScanStep('Complete');
-    }, 1500);
+    }
   };
 
   const activeImage = customImage || selectedSample.imageUrl;
+  const displayPathogen = liveDiagnosis?.pathogen || selectedSample.pathogen;
+  const displaySciName = liveDiagnosis?.scientific_name || selectedSample.scientificName;
+  const displaySeverity = (liveDiagnosis?.severity || selectedSample.severity) as RealDiseaseSample['severity'];
+  const displayConfidence = liveDiagnosis?.confidence ?? selectedSample.confidence;
+  const displaySymptoms: string[] = liveDiagnosis?.symptoms || selectedSample.symptoms;
+  const displayChem = liveDiagnosis?.chemical_treatment || selectedSample.chemicalTreatment;
+  const displayOrg = liveDiagnosis?.organic_treatment || selectedSample.organicTreatment;
+  const displayTip = liveDiagnosis?.prevention_tip || selectedSample.preventionTip;
 
   const getSeverityBadge = (severity: RealDiseaseSample['severity']) => {
     switch (severity) {
@@ -97,13 +115,13 @@ export const DiseasePredictorView: React.FC = () => {
           </div>
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h2 className="text-2xl font-black text-slate-900 tracking-tight">AI Crop Disease Diagnostic Engine</h2>
+              <h2 className="text-2xl font-black text-slate-900 tracking-tight">{L('AI Crop Disease Diagnostic Engine')}</h2>
               <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                PyTorch Vision Suite
+                AgriVision Diagnostics
               </span>
             </div>
             <p className="text-sm text-slate-500 font-medium mt-1">
-              Instant computer vision leaf pathogen identification, lesion surface segmentation, and dual therapeutic curative spray prescriptions
+              Instant leaf health analysis, symptom detection, and recommended agricultural spray schedules
             </p>
           </div>
         </div>
@@ -177,27 +195,27 @@ export const DiseasePredictorView: React.FC = () => {
               )}
 
               {/* Lesion Bounding Box */}
-              {analysisDone && selectedSample.severity !== 'HEALTHY' && (
+              {analysisDone && displaySeverity !== 'HEALTHY' && (
                 <div className="absolute inset-x-8 inset-y-12 border-2 border-dashed border-rose-500 rounded-xl bg-rose-500/15 pointer-events-none flex items-start justify-end p-2">
                   <span className="bg-rose-600 text-white text-[10px] font-black px-2 py-0.5 rounded shadow">
-                    Lesion Region ({selectedSample.confidence}%)
+                    Lesion Region ({displayConfidence}%)
                   </span>
                 </div>
               )}
 
-              {analysisDone && selectedSample.severity === 'HEALTHY' && (
+              {analysisDone && displaySeverity === 'HEALTHY' && (
                 <div className="absolute inset-6 border-2 border-emerald-500 rounded-xl bg-emerald-500/15 pointer-events-none flex items-start justify-end p-2">
                   <span className="bg-emerald-600 text-white text-[10px] font-black px-2 py-0.5 rounded shadow">
-                    Healthy Margins (100%)
+                    Healthy Foliage ({displayConfidence}%)
                   </span>
                 </div>
               )}
             </div>
 
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-600 flex items-center justify-between font-medium">
-              <span>Host Plant: <strong className="text-slate-900">{selectedSample.cropName}</strong></span>
+              <span>Host Plant: <strong className="text-slate-900">{customImage ? 'Uploaded Crop Leaf' : selectedSample.cropName}</strong></span>
               <button
-                onClick={runAiScan}
+                onClick={() => runAiScan()}
                 className="text-[#16532b] hover:text-green-800 font-bold flex items-center gap-1.5 cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
@@ -218,23 +236,23 @@ export const DiseasePredictorView: React.FC = () => {
                   Identified Pathology
                 </span>
                 <h3 className="text-2xl font-black text-slate-900 mt-0.5">
-                  {selectedSample.pathogen}
+                  {displayPathogen}
                 </h3>
                 <p className="text-xs text-slate-500 italic font-medium mt-0.5">
-                  Taxonomy: {selectedSample.scientificName}
+                  Taxonomy: {displaySciName}
                 </p>
               </div>
 
               <div className="text-right bg-emerald-50 px-4 py-2 rounded-xl border border-emerald-200">
                 <span className="text-[10px] font-bold text-emerald-800 uppercase block">Model Confidence</span>
                 <span className="text-2xl font-black text-[#16532b] font-mono">
-                  {selectedSample.confidence}%
+                  {displayConfidence}%
                 </span>
               </div>
             </div>
 
             <div>
-              {getSeverityBadge(selectedSample.severity)}
+              {getSeverityBadge(displaySeverity)}
             </div>
           </div>
 
@@ -242,10 +260,10 @@ export const DiseasePredictorView: React.FC = () => {
           <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
             <h4 className="text-xs font-black text-slate-900 uppercase tracking-wide flex items-center gap-2">
               <Info className="w-4 h-4 text-[#16532b]" />
-              Visual Symptoms Detected by Computer Vision
+              Measured Leaf Symptoms
             </h4>
             <ul className="space-y-2 text-xs text-slate-700 font-medium">
-              {selectedSample.symptoms.map((sym, idx) => (
+              {displaySymptoms.map((sym, idx) => (
                 <li key={idx} className="flex items-start gap-2.5 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
                   <span className="w-2 h-2 rounded-full bg-[#16532b] mt-1.5 shrink-0" />
                   <span>{sym}</span>
@@ -264,7 +282,7 @@ export const DiseasePredictorView: React.FC = () => {
                 Prescribed Chemical Fungicide
               </span>
               <p className="text-xs text-rose-950 font-medium leading-relaxed">
-                {selectedSample.chemicalTreatment}
+                {displayChem}
               </p>
             </div>
 
@@ -275,14 +293,14 @@ export const DiseasePredictorView: React.FC = () => {
                 Organic & Bio-Control Spray
               </span>
               <p className="text-xs text-emerald-950 font-medium leading-relaxed">
-                {selectedSample.organicTreatment}
+                {displayOrg}
               </p>
             </div>
           </div>
 
           {/* Prevention Tip */}
           <div className="p-4 rounded-2xl bg-amber-50/80 border border-amber-200 text-xs text-amber-950 font-medium leading-relaxed">
-            🌿 <strong>Agronomic Prevention:</strong> {selectedSample.preventionTip}
+            🌿 <strong>Agronomic Prevention:</strong> {displayTip}
           </div>
         </div>
       </div>

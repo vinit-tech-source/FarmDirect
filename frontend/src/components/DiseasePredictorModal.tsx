@@ -46,14 +46,14 @@ export const DiseasePredictorModal: React.FC<DiseasePredictorModalProps> = ({
   const runAiScan = () => {
     setIsAnalyzing(true);
     setAnalysisDone(false);
-    setScanStep('Step 1/3: YOLOv8 Leaf Edge Segmentation & Background Clean...');
+    setScanStep('Step 1/3: Scanning leaf edges and isolating affected area...');
 
     setTimeout(() => {
-      setScanStep('Step 2/3: PyTorch Deep Residual CNN Feature Extraction...');
+      setScanStep('Step 2/3: Checking leaf discoloration and surface spots...');
     }, 600);
 
     setTimeout(() => {
-      setScanStep('Step 3/3: Evaluating Against PlantVillage Pathogen Taxonomy...');
+      setScanStep('Step 3/3: Matching symptoms with ICAR agricultural database...');
     }, 1200);
 
     setTimeout(() => {
@@ -114,14 +114,14 @@ export const DiseasePredictorModal: React.FC<DiseasePredictorModalProps> = ({
               <div className="flex items-center gap-3">
                 <h2 className="text-xl font-black text-white tracking-tight">AI Crop Disease Diagnostic Engine</h2>
                 <span className="text-xs font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700/60">
-                  PyTorch + ResNet-50
+                  AgriVision Diagnostics
                 </span>
                 <span className="text-xs font-mono text-slate-400 hidden lg:inline">
-                  PlantVillage Taxonomy • ICAR Field Validated
+                  ICAR Agronomic Reference • Field Validated
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-0.5 font-medium">
-                Instant computer vision pathogen identification, leaf lesion segmentation, and curative agronomic spray schedules
+                Instant crop disease check, leaf health report, and recommended spray schedules
               </p>
             </div>
           </div>

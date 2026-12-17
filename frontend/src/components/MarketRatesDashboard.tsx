@@ -7,6 +7,8 @@ import {
   LayoutGrid, ListFilter, Building2
 } from 'lucide-react';
 import { api } from '../api';
+import { useAppText } from '../locales/useAppText';
+import { LanguageSelector } from './LanguageSelector';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -1078,20 +1080,21 @@ const AgmarknetTable: React.FC<{
   unit: UnitMode;
   onSelect: (r: AgmarknetRecord) => void;
 }> = ({ records, onSelect }) => {
+  const { L } = useAppText();
   return (
     <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
           <thead>
             <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold text-xs uppercase tracking-wider">
-              <th className="py-4 px-5">Commodity / Variety</th>
-              <th className="py-4 px-5">APMC Mandi Yard</th>
-              <th className="py-4 px-5 text-slate-900 font-black">Modal Rate (₹ / Quintal)</th>
-              <th className="py-4 px-5 text-[#16532b] font-black">Farm-Gate (₹ / kg)</th>
-              <th className="py-4 px-5">Day Spread (Min – Max)</th>
-              <th className="py-4 px-5">Daily Arrivals</th>
-              <th className="py-4 px-5">Govt MSP Status</th>
-              <th className="py-4 px-5 text-right">Action</th>
+              <th className="py-4 px-5">{L('Commodity / Variety')}</th>
+              <th className="py-4 px-5">{L('APMC Mandi Yard')}</th>
+              <th className="py-4 px-5 text-slate-900 font-black">{L('Modal Rate (₹ / Quintal)')}</th>
+              <th className="py-4 px-5 text-[#16532b] font-black">{L('Farm-Gate (₹ / kg)')}</th>
+              <th className="py-4 px-5">{L('Day Spread (Min – Max)')}</th>
+              <th className="py-4 px-5">{L('Daily Arrivals')}</th>
+              <th className="py-4 px-5">{L('Govt MSP Status')}</th>
+              <th className="py-4 px-5 text-right">{L('Action')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 font-mono">
@@ -1190,6 +1193,7 @@ export const MarketRatesDashboard: React.FC<MarketRatesDashboardProps> = ({
   previousRole = 'FARMER',
   isEmbedded = false
 }) => {
+  const { L } = useAppText();
   const [records, setRecords] = useState<AgmarknetRecord[]>(OFFICIAL_AGMARKNET_DATA);
   const [activeCategory, setActiveCategory] = useState<Category>('ALL');
   const [selectedState, setSelectedState] = useState<string>('ALL');
@@ -1198,21 +1202,29 @@ export const MarketRatesDashboard: React.FC<MarketRatesDashboardProps> = ({
   const [viewMode, setViewMode] = useState<ViewMode>('CARDS');
   const [selectedRecord, setSelectedRecord] = useState<AgmarknetRecord | null>(null);
   const [showWatchlistOnly, setShowWatchlistOnly] = useState(false);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [activeCategory, viewMode]);
   const [refreshing, setRefreshing] = useState(false);
-  const [lastSyncTime, setLastSyncTime] = useState<string>('Live (29-Oct-2026 09:30 IST)');
+  const [lastSyncTime, setLastSyncTime] = useState<string>('Syncing Live India Rates...');
+  const [bulletinDate, setBulletinDate] = useState<string>('Today');
+  const [feedSource, setFeedSource] = useState<string>('data.gov.in (OGD India)');
   const [connectionStatus, setConnectionStatus] = useState<'CONNECTED' | 'SYNCING'>('CONNECTED');
 
   // Load from API on mount
   useEffect(() => {
-    fetchLiveRates();
+    fetchLiveRates(false);
   }, [activeCategory]);
 
-  const fetchLiveRates = async () => {
+  const fetchLiveRates = async (forceRefresh: boolean = false) => {
     try {
       setConnectionStatus('SYNCING');
-      const data = await api.getAgmarknetRates(activeCategory);
+      const data = await api.getAgmarknetRates(activeCategory, searchQuery, forceRefresh);
       if (data && data.records && Array.isArray(data.records) && data.records.length > 0) {
         setRecords(data.records);
+        if (data.bulletin_date) setBulletinDate(data.bulletin_date);
+        if (data.source) setFeedSource(data.source);
         setLastSyncTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
       }
     } catch (err) {
@@ -1224,18 +1236,18 @@ export const MarketRatesDashboard: React.FC<MarketRatesDashboardProps> = ({
 
   const handleRefresh = async () => {
     setRefreshing(true);
-    await fetchLiveRates();
+    await fetchLiveRates(true);
     setTimeout(() => {
       setRefreshing(false);
-    }, 600);
+    }, 400);
   };
 
   const handleToggleFav = (id: number) => {
     setRecords(prev => prev.map(r => r.id === id ? { ...r, isFavorite: !r.isFavorite } : r));
   };
 
-  // Unique states
-  const states = ['ALL', ...Array.from(new Set(OFFICIAL_AGMARKNET_DATA.map(r => r.state)))];
+  // Unique states computed dynamically from live fetched India records
+  const states = ['ALL', ...Array.from(new Set(records.map(r => r.state).filter(Boolean))).sort()];
 
   // Filtering
   const displayed = records.filter(r => {
@@ -1272,10 +1284,12 @@ export const MarketRatesDashboard: React.FC<MarketRatesDashboardProps> = ({
                 <ArrowLeft className="w-3.5 h-3.5 text-[#16532b]" />
                 <span>
                   {previousRole === 'WHOLESALER'
-                    ? '← Back to Wholesaler'
+                    ? L('Back to Wholesaler')
                     : previousRole === 'LOGISTICS'
-                    ? '← Back to Logistics'
-                    : '← Back to Farmer Panel'}
+                    ? L('Back to Logistics')
+                    : previousRole === 'LANDING'
+                    ? L('Back to Home')
+                    : L('Back to Dashboard')}
                 </span>
               </button>
             )}
@@ -1287,26 +1301,26 @@ export const MarketRatesDashboard: React.FC<MarketRatesDashboardProps> = ({
                   onClick={() => onNavigateToRole('FARMER')}
                   className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#16532b] border border-emerald-200 transition-colors"
                 >
-                  <span>🌾 Farmer Panel</span>
+                  <span>🌾 {L('Farmer')}</span>
                 </button>
                 <button
                   onClick={() => onNavigateToRole('WHOLESALER')}
                   className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition-colors"
                 >
-                  <span>🏢 Wholesaler</span>
+                  <span>🏢 {L('Wholesaler')}</span>
                 </button>
                 <button
                   onClick={() => onNavigateToRole('LOGISTICS')}
                   className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 transition-colors"
                 >
-                  <span>🚚 Logistics</span>
+                  <span>🚚 {L('Transport')}</span>
                 </button>
                 <button
                   onClick={() => onNavigateToRole('LANDING')}
                   className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition-colors"
                   title="Landing Page"
                 >
-                  <span>🏠 Home</span>
+                  <span>🏠 {L('Home')}</span>
                 </button>
               </div>
             )}
@@ -1316,8 +1330,8 @@ export const MarketRatesDashboard: React.FC<MarketRatesDashboardProps> = ({
                 <BarChart2 className="w-5 h-5" />
               </div>
               <div>
-                <h1 className="text-base font-black text-slate-900 leading-none">Live Mandi Rates</h1>
-                <p className="text-[10px] text-slate-500 font-mono mt-0.5">APMC Auctions & MSP Surveillance</p>
+                <h1 className="text-base font-black text-slate-900 leading-none">{L('Live Mandi Rates')}</h1>
+                <p className="text-[10px] text-slate-500 font-mono mt-0.5">{L('APMC Auctions & MSP Surveillance')}</p>
               </div>
             </div>
           </div>
@@ -1369,6 +1383,8 @@ export const MarketRatesDashboard: React.FC<MarketRatesDashboardProps> = ({
               <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">{refreshing ? 'Syncing…' : 'Sync Agmarknet'}</span>
             </button>
+
+            <LanguageSelector />
           </div>
         </div>
       </header>
@@ -1379,27 +1395,39 @@ export const MarketRatesDashboard: React.FC<MarketRatesDashboardProps> = ({
         {/* Top 4 KPI Metrics */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Total Daily Arrivals</span>
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">{L('Total Daily Arrivals')}</span>
             <div className="text-2xl font-black text-slate-900 font-mono mt-1">{totalArrivalsQ.toLocaleString('en-IN')} Quintals</div>
             <span className="text-sm text-[#16532b] font-bold block mt-0.5">~{(totalArrivalsQ / 10).toLocaleString('en-IN')} Metric Tonnes (~142 Trucks)</span>
           </div>
 
           <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Top Mandi Gainer</span>
-            <div className="text-2xl font-black text-slate-900 font-mono mt-1">🧅 Onion (Lasalgaon)</div>
-            <span className="text-sm text-[#16532b] font-bold block mt-0.5">+3.9% · ₹3,950 / Q (₹39.50/kg)</span>
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">{L('Top Mandi Gainer')}</span>
+            {records.length > 0 ? (
+              <>
+                <div className="text-xl font-black text-slate-900 font-mono mt-1 truncate">
+                  {records[0].icon} {records[0].commodity} ({records[0].state})
+                </div>
+                <span className="text-sm text-[#16532b] font-bold block mt-0.5">
+                  ₹{records[0].modal_price_quintal.toLocaleString('en-IN')} / Q (₹{records[0].modal_price_kg.toFixed(2)}/kg)
+                </span>
+              </>
+            ) : (
+              <div className="text-xl font-black text-slate-900 font-mono mt-1">—</div>
+            )}
           </div>
 
           <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Govt MSP Surveillance</span>
-            <div className="text-2xl font-black text-slate-900 font-mono mt-1">{commoditiesWithMsp} Crops Monitored</div>
-            <span className="text-sm text-amber-700 font-bold block mt-0.5">Wheat +24.0% above CACP MSP</span>
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">{L('Govt MSP Surveillance')}</span>
+            <div className="text-2xl font-black text-slate-900 font-mono mt-1">{commoditiesWithMsp} MSP Lots</div>
+            <span className="text-sm text-amber-700 font-bold block mt-0.5 truncate">{feedSource}</span>
           </div>
 
           <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">APMC Feed Integrity</span>
-            <div className="text-2xl font-black text-[#16532b] font-mono mt-1">100% Verified</div>
-            <span className="text-sm text-slate-600 font-medium block mt-0.5">15 Major National Mandis</span>
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">{L('APMC Feed Integrity')}</span>
+            <div className="text-2xl font-black text-[#16532b] font-mono mt-1">{records.length} {L('Live Mandis')}</div>
+            <span className="text-sm text-slate-600 font-medium block mt-0.5">
+              {Math.max(1, states.length - 1)} Indian States • {bulletinDate} ({lastSyncTime})
+            </span>
           </div>
         </div>
 

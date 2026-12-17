@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Sprout, Truck, ShieldCheck, Clock, PhoneCall, ArrowRight, 
   CheckCircle2, Search, PlusCircle, Star, MapPin, Navigation, 
@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { LiveTransportMap } from './LiveTransportMap';
 import { AiShelfLifeRouting } from './AiShelfLifeRouting';
-import { useTranslation } from 'react-i18next';
+import { useAppText } from '../locales/useAppText';
 
 interface LogisticsHubProps {
   onNavigateToRole?: (view: 'LANDING' | 'FARMER' | 'WHOLESALER' | 'LOGISTICS' | 'SANDBOX') => void;
@@ -202,8 +202,15 @@ export const LogisticsHub: React.FC<LogisticsHubProps> = ({
   onNavigateToRole,
   isEmbedded = false
 }) => {
-  const { t } = useTranslation();
+  const { L } = useAppText();
   const [activeTab, setActiveTab] = useState<'TRACKING' | 'PLATFORMS' | 'BOOK'>('TRACKING');
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const scrollParent = rootRef.current?.closest('.overflow-y-auto');
+    if (scrollParent) scrollParent.scrollTo({ top: 0, behavior: 'auto' });
+    window.scrollTo(0, 0);
+  }, [activeTab]);
   const [platformCategory, setPlatformCategory] = useState<CarrierCategory>('ALL');
   const [expandedMap, setExpandedMap] = useState<string | null>('TR-8492');
 
@@ -232,7 +239,7 @@ export const LogisticsHub: React.FC<LogisticsHubProps> = ({
     : TRANSPORT_PLATFORMS.filter(p => p.category === platformCategory);
 
   return (
-    <div className="space-y-6 animate-fade-in pb-12 font-sans text-slate-900">
+    <div ref={rootRef} className="space-y-6 animate-fade-in pb-12 font-sans text-slate-900">
       
       {/* 1. Header Banner */}
       <div className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -243,10 +250,10 @@ export const LogisticsHub: React.FC<LogisticsHubProps> = ({
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
               <h2 className="text-2xl font-black text-slate-900 tracking-tight">
-                Logistics & Transport Command Center
+                {L('Logistics & Transport Command Center')}
               </h2>
               <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200">
-                AIS-140 GPS & 50/50 Escrow
+                {L('AIS-140 GPS & 50/50 Escrow')}
               </span>
             </div>
             <p className="text-sm text-slate-500 font-medium mt-1">
@@ -257,7 +264,7 @@ export const LogisticsHub: React.FC<LogisticsHubProps> = ({
 
         <div className="flex items-center gap-2 text-xs font-bold text-slate-600 bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-200 shrink-0">
           <ShieldCheck className="w-4 h-4 text-[#16532b]" />
-          <span>50/50 Equal Freight Split Protected</span>
+          <span>{L('50/50 Equal Freight Split Protected')}</span>
         </div>
       </div>
 
@@ -268,8 +275,8 @@ export const LogisticsHub: React.FC<LogisticsHubProps> = ({
             <Truck className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-2xl font-black text-slate-900 font-mono">2 Active</div>
-            <p className="text-xs font-bold text-slate-500">Live Highway Runs</p>
+            <div className="text-2xl font-black text-slate-900 font-mono">{L('2 Active')}</div>
+            <p className="text-xs font-bold text-slate-500">{L('Live Highway Runs')}</p>
           </div>
         </div>
 
@@ -278,8 +285,8 @@ export const LogisticsHub: React.FC<LogisticsHubProps> = ({
             <ShieldCheck className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-2xl font-black text-slate-900 font-mono">11 Networks</div>
-            <p className="text-xs font-bold text-slate-500">Porter, Vahak, Borzo & More</p>
+            <div className="text-2xl font-black text-slate-900 font-mono">{L('11 Networks')}</div>
+            <p className="text-xs font-bold text-slate-500">{L('Porter, Vahak, Borzo & More')}</p>
           </div>
         </div>
 
@@ -288,8 +295,8 @@ export const LogisticsHub: React.FC<LogisticsHubProps> = ({
             <DollarSign className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-2xl font-black text-slate-900 font-mono">50 / 50 Split</div>
-            <p className="text-xs font-bold text-slate-500">Zero Farmer Upfront Out-of-Pocket</p>
+            <div className="text-2xl font-black text-slate-900 font-mono">{L('50 / 50 Split')}</div>
+            <p className="text-xs font-bold text-slate-500">{L('Zero Farmer Upfront Out-of-Pocket')}</p>
           </div>
         </div>
 
@@ -299,7 +306,7 @@ export const LogisticsHub: React.FC<LogisticsHubProps> = ({
           </div>
           <div>
             <div className="text-2xl font-black text-slate-900 font-mono">&lt;25 mins</div>
-            <p className="text-xs font-bold text-slate-500">Average Farm-Gate Pickup</p>
+            <p className="text-xs font-bold text-slate-500">{L('Average Farm-Gate Pickup')}</p>
           </div>
         </div>
       </div>
@@ -315,7 +322,7 @@ export const LogisticsHub: React.FC<LogisticsHubProps> = ({
           }`}
         >
           <Navigation className="w-4 h-4 text-emerald-300" />
-          <span>Active In-Transit Telematics (2 Trips)</span>
+          <span>{L('Active In-Transit Telematics (2 Trips)')}</span>
         </button>
 
         <button
@@ -327,7 +334,7 @@ export const LogisticsHub: React.FC<LogisticsHubProps> = ({
           }`}
         >
           <Layers className="w-4 h-4" />
-          <span>Multi-Carrier Fleet Directory (Porter, Vahak, Borzo...)</span>
+          <span>{L('Multi-Carrier Fleet Directory (Porter, Vahak, Borzo...)')}</span>
         </button>
 
         <button
@@ -339,7 +346,7 @@ export const LogisticsHub: React.FC<LogisticsHubProps> = ({
           }`}
         >
           <PlusCircle className="w-4 h-4" />
-          <span>Instant Freight Estimator & Escrow Booking</span>
+          <span>{L('Instant Freight Estimator & Escrow Booking')}</span>
         </button>
       </div>
 
@@ -546,7 +553,7 @@ export const LogisticsHub: React.FC<LogisticsHubProps> = ({
                   platformCategory === 'ALL' ? 'bg-[#16532b] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                All Carriers (11)
+                {L('All Carriers (11)')}
               </button>
               <button
                 onClick={() => setPlatformCategory('MINI_TRUCKS')}
@@ -554,7 +561,7 @@ export const LogisticsHub: React.FC<LogisticsHubProps> = ({
                   platformCategory === 'MINI_TRUCKS' ? 'bg-[#16532b] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                1. Intracity Mini-Trucks (5)
+                {L('1. Intracity Mini-Trucks (5)')}
               </button>
               <button
                 onClick={() => setPlatformCategory('HYPERLOCAL')}
@@ -562,7 +569,7 @@ export const LogisticsHub: React.FC<LogisticsHubProps> = ({
                   platformCategory === 'HYPERLOCAL' ? 'bg-[#16532b] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                2. Hyperlocal Couriers (3)
+                {L('2. Hyperlocal Couriers (3)')}
               </button>
               <button
                 onClick={() => setPlatformCategory('LONG_HAUL_FTL')}
@@ -570,7 +577,7 @@ export const LogisticsHub: React.FC<LogisticsHubProps> = ({
                   platformCategory === 'LONG_HAUL_FTL' ? 'bg-[#16532b] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                3. Long-Haul FTL (3)
+                {L('3. Long-Haul FTL (3)')}
               </button>
             </div>
           </div>
@@ -660,7 +667,7 @@ export const LogisticsHub: React.FC<LogisticsHubProps> = ({
                     }}
                     className="bg-[#16532b] hover:bg-green-800 text-white text-xs font-black px-3.5 py-1.5 rounded-xl transition-all shadow-xs flex items-center gap-1 cursor-pointer"
                   >
-                    <span>Select for Booking</span>
+                    <span>{L('Select for Booking')}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -680,7 +687,7 @@ export const LogisticsHub: React.FC<LogisticsHubProps> = ({
               <div className="border-b border-slate-100 pb-3">
                 <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
                   <Package className="w-4 h-4 text-[#16532b]" />
-                  Freight Dispatch Parameters
+                  {L('Freight Dispatch Parameters')}
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5 font-medium">
                   Configure origin, destination, and payload weight to calculate exact 50/50 logistics escrow.
@@ -690,7 +697,7 @@ export const LogisticsHub: React.FC<LogisticsHubProps> = ({
               {/* Pickup Location */}
               <div>
                 <label className="block text-xs font-black text-slate-700 uppercase tracking-wide mb-1.5">
-                  1. Farm-Gate Origin
+                  {L('1. Farm-Gate Origin')}
                 </label>
                 <input
                   type="text"
@@ -704,7 +711,7 @@ export const LogisticsHub: React.FC<LogisticsHubProps> = ({
               {/* Destination */}
               <div>
                 <label className="block text-xs font-black text-slate-700 uppercase tracking-wide mb-1.5">
-                  2. Wholesaler / APMC Destination
+                  {L('2. Wholesaler / APMC Destination')}
                 </label>
                 <input
                   type="text"
@@ -719,7 +726,7 @@ export const LogisticsHub: React.FC<LogisticsHubProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
                 <div className="space-y-2">
                   <div className="flex justify-between items-center text-xs font-black text-slate-700">
-                    <span>Highway Distance</span>
+                    <span>{L('Highway Distance')}</span>
                     <span className="font-mono text-[#16532b] bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                       {bookDistanceKm} km
                     </span>
@@ -737,7 +744,7 @@ export const LogisticsHub: React.FC<LogisticsHubProps> = ({
 
                 <div className="space-y-2">
                   <div className="flex justify-between items-center text-xs font-black text-slate-700">
-                    <span>Cargo Weight</span>
+                    <span>{L('Cargo Weight')}</span>
                     <span className="font-mono text-[#16532b] bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                       {bookWeightKg} kg
                     </span>
@@ -840,7 +847,7 @@ export const LogisticsHub: React.FC<LogisticsHubProps> = ({
                 className="w-full py-3.5 rounded-xl bg-[#16532b] hover:bg-green-800 text-white font-black text-xs transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                <span>Confirm & Lock Digital 50/50 Freight Escrow</span>
+                <span>{L('Confirm & Lock Digital 50/50 Freight Escrow')}</span>
               </button>
 
               {bookingConfirmed && (

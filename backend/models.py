@@ -8,6 +8,8 @@ class User(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     phone = Column(String, unique=True, index=True)
+    username = Column(String, unique=True, nullable=True, index=True)
+    password_hash = Column(String, nullable=True)
     name = Column(String, nullable=True)
     role = Column(String) # "farmer" or "wholesaler"
     profile_photo = Column(String, nullable=True)
@@ -105,3 +107,58 @@ class LogisticsEscrow(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
     buy_request = relationship("BuyRequest")
+
+class TransporterProfileRecord(Base):
+    __tablename__ = "transporter_profiles"
+    id = Column(Integer, primary_key=True, index=True)
+    phone = Column(String, unique=True, index=True)
+    profile_json = Column(Text)
+    updated_at = Column(DateTime, default=datetime.utcnow)
+
+class CropInspectionRecord(Base):
+    __tablename__ = "crop_inspections"
+    id = Column(Integer, primary_key=True, index=True)
+    source_name = Column(String, nullable=True)
+    inferred_crop = Column(String)
+    category = Column(String)
+    model_variant = Column(String)
+    f0_score = Column(Float)
+    grade = Column(String)
+    defect_count = Column(Integer)
+    color_ripeness_score = Column(Float)
+    suggested_price = Column(Float)
+    predicted_shelf_life_hours = Column(Integer)
+    confidence_threshold = Column(Float)
+    result_json = Column(Text)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+class AssistantMessageRecord(Base):
+    __tablename__ = "assistant_messages"
+    id = Column(Integer, primary_key=True, index=True)
+    role = Column(String, index=True) # FARMER, WHOLESALER, LOGISTICS
+    user_phone = Column(String, index=True)
+    user_name = Column(String, nullable=True)
+    sender = Column(String) # user or bot
+    message = Column(Text)
+    language = Column(String, default="en")
+    level_used = Column(String, nullable=True) # L1_GENERAL, L2_DATABASE, L3_ACTION, VISION
+    action_payload_json = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+class LiveMandiRateRecord(Base):
+    __tablename__ = "live_mandi_rates"
+    id = Column(Integer, primary_key=True, index=True)
+    commodity = Column(String, index=True)
+    variety = Column(String)
+    category = Column(String, index=True)
+    apmc_market = Column(String)
+    district = Column(String)
+    state = Column(String, index=True)
+    grade = Column(String)
+    arrival_date = Column(String)
+    min_price_quintal = Column(Float)
+    max_price_quintal = Column(Float)
+    modal_price_quintal = Column(Float)
+    modal_price_kg = Column(Float)
+    source_portal = Column(String)
+    fetched_at = Column(DateTime, default=datetime.utcnow)

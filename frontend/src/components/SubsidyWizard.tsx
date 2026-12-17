@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { Landmark, FileText, CheckCircle2, ShieldCheck, Banknote, Tractor, Shield, ArrowRight, Loader2 } from 'lucide-react';
+import { useAppText } from '../locales/useAppText';
 
 type Scheme = 'PM-KISAN' | 'PMFBY' | 'AIF' | null;
 
 export const SubsidyWizard: React.FC = () => {
+  const { L } = useAppText();
   const [activeScheme, setActiveScheme] = useState<Scheme>(null);
   const [verificationStep, setVerificationStep] = useState(0);
 
@@ -35,9 +37,9 @@ export const SubsidyWizard: React.FC = () => {
           <Landmark className="w-64 h-64" />
         </div>
         <div className="relative z-10 max-w-xl space-y-4">
-          <h2 className="text-3xl font-extrabold tracking-tight">Government Schemes & Subsidies</h2>
+          <h2 className="text-3xl font-extrabold tracking-tight">{L('Government Schemes & Subsidies')}</h2>
           <p className="text-emerald-100 font-medium text-sm leading-relaxed">
-            Verify your eligibility instantly through our AI engine integrated with State APIs. Claim PM-KISAN funds, Crop Insurance, and Agri-Infrastructure loans directly to your bank account with zero middlemen.
+            {L('Check your eligibility instantly using verified land and identity records. Claim PM-KISAN funds, Crop Insurance, and Agri-Infrastructure support directly to your bank account with zero middlemen.')}
           </p>
         </div>
       </div>
@@ -51,22 +53,22 @@ export const SubsidyWizard: React.FC = () => {
                 <Banknote className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="font-extrabold text-xl text-gray-900">PM-KISAN</h3>
-                <p className="text-xs text-gray-500 font-medium mt-1">Pradhan Mantri Kisan Samman Nidhi</p>
+                <h3 className="font-extrabold text-xl text-gray-900">{L('PM-KISAN')}</h3>
+                <p className="text-xs text-gray-500 font-medium mt-1">{L('Pradhan Mantri Kisan Samman Nidhi')}</p>
               </div>
               <p className="text-sm text-gray-700 leading-relaxed font-medium">
-                Income support of ₹6,000 per year in three equal installments directly to your Aadhaar-seeded bank account.
+                {L('Income support of ₹6,000 per year in three equal installments directly to your Aadhaar-seeded bank account.')}
               </p>
               <ul className="text-xs space-y-2 text-gray-600 font-medium">
-                <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> For smallholder farmers</li>
-                <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> 100% Govt Funded</li>
+                <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> {L('For smallholder farmers')}</li>
+                <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> {L('100% Govt Funded')}</li>
               </ul>
             </div>
             <button 
               onClick={() => handleApply('PM-KISAN')}
-              className="mt-6 w-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-extrabold py-3 rounded-xl flex items-center justify-center gap-2 transition-colors"
+              className="mt-6 w-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-extrabold py-3 rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
-              Check Eligibility <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              {L('Check Eligibility')} <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </button>
           </div>
 
@@ -77,22 +79,22 @@ export const SubsidyWizard: React.FC = () => {
                 <ShieldCheck className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="font-extrabold text-xl text-gray-900">PMFBY</h3>
-                <p className="text-xs text-gray-500 font-medium mt-1">Pradhan Mantri Fasal Bima Yojana</p>
+                <h3 className="font-extrabold text-xl text-gray-900">{L('PMFBY')}</h3>
+                <p className="text-xs text-gray-500 font-medium mt-1">{L('Pradhan Mantri Fasal Bima Yojana')}</p>
               </div>
               <p className="text-sm text-gray-700 leading-relaxed font-medium">
-                Comprehensive crop insurance against non-preventable natural risks from pre-sowing to post-harvest.
+                {L('Comprehensive crop insurance against non-preventable natural risks from pre-sowing to post-harvest.')}
               </p>
               <ul className="text-xs space-y-2 text-gray-600 font-medium">
-                <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-blue-500" /> Minimum premium (2%)</li>
-                <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-blue-500" /> Auto-claims via AI Data</li>
+                <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-blue-500" /> {L('Minimum premium (2%)')}</li>
+                <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-blue-500" /> {L('Automated Claim Verification')}</li>
               </ul>
             </div>
             <button 
               onClick={() => handleApply('PMFBY')}
-              className="mt-6 w-full bg-blue-50 hover:bg-blue-100 text-blue-800 font-extrabold py-3 rounded-xl flex items-center justify-center gap-2 transition-colors"
+              className="mt-6 w-full bg-blue-50 hover:bg-blue-100 text-blue-800 font-extrabold py-3 rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
-              Check Eligibility <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              {L('Check Eligibility')} <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </button>
           </div>
 
@@ -103,22 +105,22 @@ export const SubsidyWizard: React.FC = () => {
                 <Tractor className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="font-extrabold text-xl text-gray-900">AIF</h3>
-                <p className="text-xs text-gray-500 font-medium mt-1">Agriculture Infrastructure Fund</p>
+                <h3 className="font-extrabold text-xl text-gray-900">{L('AIF')}</h3>
+                <p className="text-xs text-gray-500 font-medium mt-1">{L('Agriculture Infrastructure Fund')}</p>
               </div>
               <p className="text-sm text-gray-700 leading-relaxed font-medium">
-                Debt financing facility for post-harvest management infrastructure and community farming assets.
+                {L('Debt financing facility for post-harvest management infrastructure and community farming assets.')}
               </p>
               <ul className="text-xs space-y-2 text-gray-600 font-medium">
-                <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-orange-500" /> 3% Interest Subvention</li>
-                <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-orange-500" /> Build Cold Storage</li>
+                <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-orange-500" /> {L('3% Interest Subvention')}</li>
+                <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-orange-500" /> {L('Build Cold Storage')}</li>
               </ul>
             </div>
             <button 
               onClick={() => handleApply('AIF')}
-              className="mt-6 w-full bg-orange-50 hover:bg-orange-100 text-orange-800 font-extrabold py-3 rounded-xl flex items-center justify-center gap-2 transition-colors"
+              className="mt-6 w-full bg-orange-50 hover:bg-orange-100 text-orange-800 font-extrabold py-3 rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
-              Check Eligibility <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              {L('Check Eligibility')} <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </button>
           </div>
         </div>
@@ -128,11 +130,11 @@ export const SubsidyWizard: React.FC = () => {
             <div className="flex items-center gap-4">
               <button 
                 onClick={() => setActiveScheme(null)}
-                className="text-gray-400 hover:text-gray-900 font-extrabold text-sm flex items-center gap-1 bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-lg transition-colors"
+                className="text-gray-400 hover:text-gray-900 font-extrabold text-sm flex items-center gap-1 bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
               >
-                &larr; Back
+                &larr; {L('Back')}
               </button>
-              <h3 className="text-2xl font-extrabold text-gray-900">{activeScheme} Application</h3>
+              <h3 className="text-2xl font-extrabold text-gray-900">{activeScheme} {L('Application')}</h3>
             </div>
           </div>
 
@@ -140,9 +142,9 @@ export const SubsidyWizard: React.FC = () => {
             <div className="bg-blue-50 border border-blue-200 rounded-xl p-5 flex gap-4">
               <Shield className="w-6 h-6 text-blue-600 shrink-0" />
               <div>
-                <h4 className="font-extrabold text-blue-900 text-sm">Smart Eligibility Engine</h4>
+                <h4 className="font-extrabold text-blue-900 text-sm">{L('Instant Scheme Eligibility Check')}</h4>
                 <p className="text-xs text-blue-700 mt-1 font-medium leading-relaxed">
-                  AgriConnect directly queries state API portals (e-Governance) using your registered mobile number and Aadhaar. No paperwork required.
+                  {L('FarmDirect securely verifies your details against state e-Governance records using your registered mobile number and Aadhaar. No paperwork required.')}
                 </p>
               </div>
             </div>
@@ -150,15 +152,15 @@ export const SubsidyWizard: React.FC = () => {
             {verificationStep === 0 && (
               <div className="text-center py-8">
                 <FileText className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-                <h3 className="text-lg font-extrabold text-gray-900">Ready to Check Eligibility?</h3>
+                <h3 className="text-lg font-extrabold text-gray-900">{L('Ready to Check Eligibility?')}</h3>
                 <p className="text-sm text-gray-500 mb-6 font-medium mt-2">
-                  We will securely pull your Aadhaar Verification and 7/12 Land Records (Khatauni) for Nashik District.
+                  {L('We will securely verify your Aadhaar and 7/12 Land Records for Nashik District.')}
                 </p>
                 <button
                   onClick={runVerification}
-                  className="bg-[#16532b] hover:bg-emerald-800 text-white font-extrabold px-8 py-3.5 rounded-xl shadow-lg transition-transform transform hover:-translate-y-0.5"
+                  className="bg-[#16532b] hover:bg-emerald-800 text-white font-extrabold px-8 py-3.5 rounded-xl shadow-lg transition-transform transform hover:-translate-y-0.5 cursor-pointer"
                 >
-                  Start Automated Verification
+                  {L('Start Automated Verification')}
                 </button>
               </div>
             )}
@@ -172,8 +174,8 @@ export const SubsidyWizard: React.FC = () => {
                     <Loader2 className="w-6 h-6 text-blue-600 animate-spin shrink-0" />
                   )}
                   <div>
-                    <h4 className={`font-bold text-sm ${verificationStep >= 2 ? 'text-emerald-900' : 'text-gray-900'}`}>Aadhaar E-KYC</h4>
-                    <p className="text-xs text-gray-500 font-medium">Verifying biometric mapping with NPCI...</p>
+                    <h4 className={`font-bold text-sm ${verificationStep >= 2 ? 'text-emerald-900' : 'text-gray-900'}`}>{L('Aadhaar E-KYC')}</h4>
+                    <p className="text-xs text-gray-500 font-medium">{L('Verifying identity with NPCI...')}</p>
                   </div>
                 </div>
 
@@ -186,8 +188,8 @@ export const SubsidyWizard: React.FC = () => {
                      <div className="w-6 h-6 rounded-full border-2 border-gray-200 shrink-0"></div>
                   )}
                   <div>
-                    <h4 className={`font-bold text-sm ${verificationStep >= 3 ? 'text-emerald-900' : 'text-gray-900'}`}>7/12 Land Records API (Mahabhulekh)</h4>
-                    <p className="text-xs text-gray-500 font-medium">Cross-referencing Gat number in Nashik...</p>
+                    <h4 className={`font-bold text-sm ${verificationStep >= 3 ? 'text-emerald-900' : 'text-gray-900'}`}>{L('7/12 Land Records Verification')}</h4>
+                    <p className="text-xs text-gray-500 font-medium">{L('Checking land Gat number in Nashik...')}</p>
                   </div>
                 </div>
 
@@ -200,8 +202,8 @@ export const SubsidyWizard: React.FC = () => {
                      <div className="w-6 h-6 rounded-full border-2 border-gray-200 shrink-0"></div>
                   )}
                   <div>
-                    <h4 className={`font-bold text-sm ${verificationStep >= 4 ? 'text-emerald-900' : 'text-gray-900'}`}>Final Rule Engine</h4>
-                    <p className="text-xs text-gray-500 font-medium">Checking scheme-specific conditions...</p>
+                    <h4 className={`font-bold text-sm ${verificationStep >= 4 ? 'text-emerald-900' : 'text-gray-900'}`}>{L('Scheme Eligibility Review')}</h4>
+                    <p className="text-xs text-gray-500 font-medium">{L('Checking scheme-specific conditions...')}</p>
                   </div>
                 </div>
 
@@ -210,12 +212,12 @@ export const SubsidyWizard: React.FC = () => {
                     <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4 border-4 border-emerald-50">
                       <CheckCircle2 className="w-8 h-8 text-emerald-600" />
                     </div>
-                    <h3 className="text-2xl font-extrabold text-emerald-900">You are Eligible!</h3>
+                    <h3 className="text-2xl font-extrabold text-emerald-900">{L('You are Eligible!')}</h3>
                     <p className="text-sm text-gray-600 mt-2 font-medium mb-6">
-                      Your application for {activeScheme} is ready for digital signature and submission.
+                      {L('Your application is ready for digital confirmation and submission.')}
                     </p>
-                    <button className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-8 py-3.5 rounded-xl shadow-lg w-full transition-transform transform hover:-translate-y-0.5">
-                      Submit Digital Application
+                    <button className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-8 py-3.5 rounded-xl shadow-lg w-full transition-transform transform hover:-translate-y-0.5 cursor-pointer">
+                      {L('Submit Digital Application')}
                     </button>
                   </div>
                 )}

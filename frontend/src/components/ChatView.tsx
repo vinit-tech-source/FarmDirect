@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { ChatMessage } from '../types';
 import { Send, Lock, Unlock, ArrowLeft, MessageSquare, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { useAppText } from '../locales/useAppText';
 
 interface ChatViewProps {
   messages: ChatMessage[];
@@ -15,6 +16,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   activeRole = 'FARMER',
   onNavigateBack
 }) => {
+  const { L } = useAppText();
   const [inputText, setInputText] = useState('');
   const [isUnlocked, setIsUnlocked] = useState(false);
 
@@ -58,7 +60,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
               <h2 className="text-xl font-black text-slate-900 tracking-tight">
-                Live Negotiation Room #AG-ROOM-101
+                {L('Live Negotiation Room #AG-ROOM-101')}
               </h2>
               <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
@@ -168,7 +170,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 onClick={() => handleQuickChip('Let us use local driver Santosh with 50/50 transport split.')}
                 className="bg-white hover:bg-emerald-50 text-slate-800 text-xs font-bold px-3 py-1.5 rounded-full border border-slate-200 whitespace-nowrap shadow-2xs transition-all cursor-pointer"
               >
-                Use local driver Santosh (Model 2)
+                Book local driver Santosh (Village Tempo)
               </button>
             </>
           ) : (
@@ -186,10 +188,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 Santosh tempo is ready in Nashik
               </button>
               <button
-                onClick={() => handleQuickChip('Desi tomato freshness F₀ score is 96.5% certified.')}
+                onClick={() => handleQuickChip('Desi tomato Grade A freshness score is 96.5% certified.')}
                 className="bg-white hover:bg-emerald-50 text-slate-800 text-xs font-bold px-3.5 py-1.5 rounded-full border border-slate-200 whitespace-nowrap shadow-2xs transition-all cursor-pointer"
               >
-                Freshness F₀ is 96.5% certified
+                Grade A freshness 96.5% certified
               </button>
             </>
           )}

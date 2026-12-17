@@ -1,17 +1,24 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   FlaskConical, Layers, Calendar, Sprout, ShieldAlert, Sparkles, CheckCircle2
 } from 'lucide-react';
 import { FertilizerCalculator } from './FertilizerCalculator';
 import { BoundaryCroppingGuide } from './BoundaryCroppingGuide';
-import { useTranslation } from 'react-i18next';
+import { useAppText } from '../locales/useAppText';
 
 export const SoilGuidanceView: React.FC = () => {
-  const { t } = useTranslation();
+  const { L } = useAppText();
   const [activeTab, setActiveTab] = useState<'FERTILIZER' | 'BOUNDARY' | 'CALENDAR'>('FERTILIZER');
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const scrollParent = rootRef.current?.closest('.overflow-y-auto');
+    if (scrollParent) scrollParent.scrollTo({ top: 0, behavior: 'auto' });
+    window.scrollTo(0, 0);
+  }, [activeTab]);
 
   return (
-    <div className="space-y-6 animate-fade-in pb-12">
+    <div ref={rootRef} className="space-y-6 animate-fade-in pb-12">
       {/* Header Banner */}
       <div className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
@@ -20,7 +27,7 @@ export const SoilGuidanceView: React.FC = () => {
           </div>
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h2 className="text-2xl font-black text-slate-900 tracking-tight">Agronomic Intelligence & Soil Hub</h2>
+              <h2 className="text-2xl font-black text-slate-900 tracking-tight">{L('Agronomic Intelligence & Soil Hub')}</h2>
               <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
                 ICAR Certified
               </span>

@@ -11,6 +11,18 @@ class VerifyOTP(BaseModel):
     otp: str
     role: str
 
+class AuthSignupRequest(BaseModel):
+    name: str
+    phone: str
+    password: str
+    role: str = "FARMER"
+    location: Optional[str] = "Maharashtra"
+
+class AuthLoginRequest(BaseModel):
+    username: str
+    password: str
+    role: Optional[str] = None
+
 class CropCreate(BaseModel):
     name: str
     variety: Optional[str] = None
@@ -21,6 +33,8 @@ class CropCreate(BaseModel):
     harvest_datetime: str
     farmer_asking_price: float
     min_acceptable_price: float
+    image_url: Optional[str] = None
+    grade: Optional[str] = None
 
 class CropResponse(CropCreate):
     id: str
@@ -129,6 +143,7 @@ class DiseasePredictionResponse(BaseModel):
     chemical_treatment: str
     organic_treatment: str
     prevention_tip: str
+    metrics: Optional[dict] = None
 
 class MultiModelGradeResponse(BaseModel):
     model_variant: str
@@ -140,6 +155,16 @@ class MultiModelGradeResponse(BaseModel):
     color_ripeness_score: float
     suggested_price: float
     latency_ms: float
+    inferred_crop: Optional[str] = None
+    category: Optional[str] = None
+    defect_area_pct: Optional[float] = None
+    mask_bbox: Optional[dict] = None
+    color_breakdown: Optional[dict] = None
+    detection_boxes: Optional[List[dict]] = None
+    predicted_shelf_life_hours: Optional[int] = None
+    live_india_benchmark: Optional[dict] = None
+    image_dimensions: Optional[str] = None
+    inspection_id: Optional[int] = None
 
 class PhysicalMarketItem(BaseModel):
     id: str
@@ -171,3 +196,52 @@ class MitigationDecisionResponse(BaseModel):
     reason: str
     recommended_action: str
     eligible_local_markets: int
+
+class TransporterProfilePayload(BaseModel):
+    id: str
+    fullName: str
+    agencyName: str
+    phone: str
+    altPhone: Optional[str] = ""
+    baseLocation: str
+    experienceYears: int = 5
+    bio: Optional[str] = ""
+    languages: List[str] = ["Marathi", "Hindi"]
+    dutyStatus: str = "AVAILABLE"
+    rating: float = 4.9
+    completedTrips: int = 24
+    onTimeRate: float = 99.2
+    spoilageClaims: int = 0
+    vehicleCategory: str
+    vehicleModel: str
+    vehicleNumber: str
+    maxPayloadKg: float = 1500
+    bodyType: str = "Tarpaulin & Ventilated Rack"
+    ais140GpsId: Optional[str] = ""
+    ratePerKm: float = 24.0
+    minTripFareRs: float = 450.0
+    helperAvailable: bool = True
+    licenseNumber: str
+    licenseExpiry: Optional[str] = ""
+    permitType: str = "STATE_MH"
+    insurancePolicyNo: Optional[str] = ""
+    insuranceValidTill: Optional[str] = ""
+    aadhaarLast4: Optional[str] = ""
+
+class AssistantActionExecuteRequest(BaseModel):
+    role: str
+    user_phone: str
+    user_name: Optional[str] = None
+    action_type: str
+    params: dict = {}
+    language: str = "en"
+    pucValid: bool = True
+    preferredCorridors: List[str] = []
+    maxRangeKm: float = 250
+    acceptedCategories: List[str] = ["CAT_A", "CAT_B", "CAT_C"]
+    bankName: Optional[str] = ""
+    accountHolder: Optional[str] = ""
+    accountNumberMasked: Optional[str] = ""
+    ifscCode: Optional[str] = ""
+    upiId: Optional[str] = ""
+    kycVerified: bool = True

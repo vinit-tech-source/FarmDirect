@@ -93,36 +93,12 @@ export const Navigation: React.FC<NavigationProps> = ({
               }`}
             >
               <Activity className="w-4 h-4 text-purple-600" />
-              AI Spoilage Sandbox
+              Freshness Estimator
             </button>
           </nav>
 
-          {/* Academic Documents & Actions */}
+          {/* Actions */}
           <div className="flex items-center gap-3">
-            <a
-              href="/AgriConnect_Product_Blueprint.html"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-outline text-xs hidden lg:flex py-2 px-3 border-gray-300 shadow-sm"
-              title="Open Complete Product Blueprint HTML in New Tab"
-            >
-              <FileText className="w-3.5 h-3.5 text-green-700" />
-              Product Blueprint
-              <ExternalLink className="w-3 h-3 text-gray-400" />
-            </a>
-
-            <a
-              href="/AgriConnect_Tech_Stack_Synopsis.html"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-outline text-xs hidden lg:flex py-2 px-3 border-gray-300 shadow-sm"
-              title="Open Tech Stack & Architecture HTML in New Tab"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-blue-700" />
-              Tech Synopsis
-              <ExternalLink className="w-3 h-3 text-gray-400" />
-            </a>
-
             <button
               onClick={openChatModal}
               className="btn-accent text-xs px-4 py-2.5 shadow-md flex items-center gap-2 font-bold"
@@ -166,7 +142,7 @@ export const Navigation: React.FC<NavigationProps> = ({
               activeTab === 'SANDBOX' ? 'bg-purple-700 text-white' : 'bg-gray-100 text-gray-700'
             }`}
           >
-            🧠 AI Sandbox
+            <span>Freshness Estimator</span>
           </button>
         </div>
 

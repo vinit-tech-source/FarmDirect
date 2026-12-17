@@ -1,5 +1,6 @@
 import React from 'react';
 import { Route, MapPin, Clock, Brain, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { useAppText } from '../locales/useAppText';
 
 interface AiShelfLifeRoutingProps {
   farmerLocation?: string;
@@ -14,6 +15,7 @@ export const AiShelfLifeRouting: React.FC<AiShelfLifeRoutingProps> = ({
   distanceKm = 160,
   predictedShelfLifeHours = 48
 }) => {
+  const { L } = useAppText();
   // Assuming average truck speed is 40 km/h in India
   const transitHours = Math.ceil(distanceKm / 40);
   const isSafe = transitHours < predictedShelfLifeHours;
@@ -34,8 +36,8 @@ export const AiShelfLifeRouting: React.FC<AiShelfLifeRoutingProps> = ({
               <Brain className="w-5 h-5" />
             </div>
             <div>
-              <span className="font-black text-sm text-slate-900">AI Biological Matchmaking Analysis</span>
-              <div className="text-[10px] text-slate-500 font-mono mt-0.5">YOLOv8 Freshness Score vs Highway Transit Budget</div>
+              <span className="font-black text-sm text-slate-900">{L('Smart Route & Freshness Check')}</span>
+              <div className="text-[10px] text-slate-500 font-mono mt-0.5">{L('Transit Duration vs. Safe Shelf-Life Window')}</div>
             </div>
           </div>
           
@@ -45,7 +47,7 @@ export const AiShelfLifeRouting: React.FC<AiShelfLifeRoutingProps> = ({
                 ? 'bg-emerald-100 text-emerald-900 border-emerald-300' 
                 : 'bg-rose-100 text-rose-900 border-rose-300 animate-pulse'
             }`}>
-              {isSafe ? '🟢 ROUTE APPROVED' : '🔴 ROUTE REJECTED: SPOILAGE RISK'}
+              {isSafe ? L('🟢 ROUTE APPROVED') : L('🔴 ROUTE REJECTED: SPOILAGE RISK')}
             </span>
           </div>
         </div>
@@ -57,7 +59,7 @@ export const AiShelfLifeRouting: React.FC<AiShelfLifeRoutingProps> = ({
           <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col justify-between">
             <div className="flex items-center justify-between">
               <span className="text-slate-500 text-[10px] uppercase font-bold flex items-center gap-1.5">
-                <Route className="w-3.5 h-3.5 text-[#16532b]" /> Geo-Distance & Highway Transit
+                <Route className="w-3.5 h-3.5 text-[#16532b]" /> {L('Geo-Distance & Highway Transit')}
               </span>
             </div>
             
@@ -78,7 +80,7 @@ export const AiShelfLifeRouting: React.FC<AiShelfLifeRoutingProps> = ({
 
             <div className="mt-4 pt-3 border-t border-slate-200">
               <div className="flex justify-between items-end">
-                <span className="text-[10px] text-slate-500 font-bold uppercase">Est. Transit Duration (@40 km/h)</span>
+                <span className="text-[10px] text-slate-500 font-bold uppercase">{L('Est. Transit Duration (@40 km/h)')}</span>
                 <span className="text-2xl font-black text-slate-900 font-mono">{transitHours}h</span>
               </div>
             </div>
@@ -88,7 +90,7 @@ export const AiShelfLifeRouting: React.FC<AiShelfLifeRoutingProps> = ({
           <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col justify-between">
             <div className="flex items-center justify-between">
               <span className="text-slate-500 text-[10px] uppercase font-bold flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-[#16532b]" /> Biological Safe Shelf-Life Window
+                <Clock className="w-3.5 h-3.5 text-[#16532b]" /> {L('Biological Safe Shelf-Life Window')}
               </span>
             </div>
             
@@ -96,12 +98,12 @@ export const AiShelfLifeRouting: React.FC<AiShelfLifeRoutingProps> = ({
                <span className="text-3xl font-black text-[#16532b] font-mono">
                  {predictedShelfLifeHours}h
                </span>
-               <span className="text-[10px] text-slate-500 mt-0.5 uppercase font-bold">Remaining Safe Quality Window</span>
+               <span className="text-[10px] text-slate-500 mt-0.5 uppercase font-bold">{L('Remaining Safe Quality Window')}</span>
             </div>
 
             <div className="mt-4 pt-3 border-t border-slate-200">
               <div className="flex justify-between items-end">
-                <span className="text-[10px] text-slate-500 font-bold uppercase">Algorithm Confidence</span>
+                <span className="text-[10px] text-slate-500 font-bold uppercase">{L('Route Safety Score')}</span>
                 <span className="text-sm font-black text-slate-900 font-mono">96.4%</span>
               </div>
             </div>
@@ -114,7 +116,7 @@ export const AiShelfLifeRouting: React.FC<AiShelfLifeRoutingProps> = ({
           <div className="space-y-3">
             <div>
               <div className="flex justify-between text-[10px] font-bold text-slate-600 mb-1">
-                <span>Predicted Shelf Life (Total Budget)</span>
+                <span>{L('Predicted Shelf Life (Total Budget)')}</span>
                 <span className="font-mono text-slate-900">{predictedShelfLifeHours} hrs</span>
               </div>
               <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
@@ -124,7 +126,7 @@ export const AiShelfLifeRouting: React.FC<AiShelfLifeRoutingProps> = ({
 
             <div>
               <div className="flex justify-between text-[10px] font-bold text-slate-600 mb-1">
-                <span>Required Transit Time (Highway Cost)</span>
+                <span>{L('Required Transit Time (Highway Cost)')}</span>
                 <span className={`font-mono ${isSafe ? 'text-slate-900 font-bold' : 'text-rose-700 font-bold'}`}>{transitHours} hrs</span>
               </div>
               <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
@@ -141,12 +143,12 @@ export const AiShelfLifeRouting: React.FC<AiShelfLifeRoutingProps> = ({
             {isSafe ? (
               <>
                 <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-700" />
-                <p>Crop will reach the destination with {predictedShelfLifeHours - transitHours} hours of optimal freshness remaining. Recommended to Wholesaler.</p>
+                <p>{L('Crop will reach the destination with {{hrs}} hours of optimal freshness remaining. Recommended to Wholesaler.', { hrs: predictedShelfLifeHours - transitHours })}</p>
               </>
             ) : (
               <>
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-700" />
-                <p>Transit time exceeds crop shelf life by {transitHours - predictedShelfLifeHours} hours. Crop will likely spoil in transit. Hidden from Wholesaler feed.</p>
+                <p>{L('Transit time exceeds crop shelf life by {{hrs}} hours. Crop will likely spoil in transit. Hidden from Wholesaler feed.', { hrs: transitHours - predictedShelfLifeHours })}</p>
               </>
             )}
           </div>

@@ -4,6 +4,7 @@ import {
   Thermometer, ShieldCheck, PhoneCall, FileText, CheckCircle2, 
   Clock, ArrowRight, Zap, RefreshCw, X, Download, ExternalLink
 } from 'lucide-react';
+import { useAppText } from '../locales/useAppText';
 
 interface LiveTransportMapProps {
   farmerLocation: string;
@@ -36,6 +37,7 @@ export const LiveTransportMap: React.FC<LiveTransportMapProps> = ({
   currentSpeed = 44,
   cargoTemp = 14.8
 }) => {
+  const { L } = useAppText();
   const [mapLayer, setMapLayer] = useState<'TELEMATICS' | 'WAYPOINTS' | 'WAYBILL'>('TELEMATICS');
   const [isPingingGps, setIsPingingGps] = useState(false);
   const [lastPingTime, setLastPingTime] = useState('Just now (12s ago)');
@@ -71,11 +73,11 @@ export const LiveTransportMap: React.FC<LiveTransportMapProps> = ({
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-black text-sm text-slate-900">
-                Live AIS-140 GPS Route Telematics
+                {L('Live AIS-140 GPS Route Telematics')}
               </span>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-900 border border-emerald-300 flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
-                Active Satellite Lock
+                {L('Active Satellite Lock')}
               </span>
             </div>
             <p className="text-xs text-slate-500 font-medium mt-0.5 font-mono">
@@ -94,7 +96,7 @@ export const LiveTransportMap: React.FC<LiveTransportMapProps> = ({
             title="Open exact live GPS route in Google Maps navigation"
           >
             <Navigation className="w-3.5 h-3.5 text-emerald-300" />
-            <span>Open in Google Maps</span>
+            <span>{L('Open in Google Maps')}</span>
             <ExternalLink className="w-3 h-3 opacity-80" />
           </a>
 
@@ -107,7 +109,7 @@ export const LiveTransportMap: React.FC<LiveTransportMapProps> = ({
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Route Overview
+              {L('Route Overview')}
             </button>
             <button
               onClick={() => setMapLayer('WAYPOINTS')}
@@ -117,14 +119,14 @@ export const LiveTransportMap: React.FC<LiveTransportMapProps> = ({
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Tolls & Milestones
+              {L('Tolls & Milestones')}
             </button>
             <button
               onClick={() => setShowWaybillModal(true)}
               className="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1 cursor-pointer"
             >
               <FileText className="w-3.5 h-3.5 text-[#16532b]" />
-              <span>e-Way Bill</span>
+              <span>{L('e-Way Bill')}</span>
             </button>
           </div>
         </div>
@@ -151,7 +153,7 @@ export const LiveTransportMap: React.FC<LiveTransportMapProps> = ({
               className="hover:text-slate-900 transition-colors flex items-center gap-1 cursor-pointer"
             >
               <RefreshCw className={`w-3 h-3 ${isPingingGps ? 'animate-spin text-[#16532b]' : ''}`} />
-              <span>Refresh Ping</span>
+              <span>{L('Refresh Ping')}</span>
             </button>
           </div>
         </div>
@@ -211,38 +213,38 @@ export const LiveTransportMap: React.FC<LiveTransportMapProps> = ({
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div className="bg-white p-3.5 rounded-xl border border-slate-200">
             <div className="flex items-center justify-between text-slate-500 text-[10px] font-bold uppercase">
-              <span>CRUISING SPEED</span>
+              <span>{L('CRUISING SPEED')}</span>
               <Gauge className="w-3.5 h-3.5 text-slate-400" />
             </div>
             <div className="text-xl font-black text-slate-900 mt-1 font-mono">{currentSpeed} km/h</div>
-            <span className="text-[10px] text-emerald-700 font-semibold">Governor Safe (Max 60)</span>
+            <span className="text-[10px] text-emerald-700 font-semibold">{L('Governor Safe (Max 60)')}</span>
           </div>
 
           <div className="bg-white p-3.5 rounded-xl border border-slate-200">
             <div className="flex items-center justify-between text-slate-500 text-[10px] font-bold uppercase">
-              <span>CARGO BAY TEMP</span>
+              <span>{L('CARGO BAY TEMP')}</span>
               <Thermometer className="w-3.5 h-3.5 text-slate-400" />
             </div>
             <div className="text-xl font-black text-slate-900 mt-1 font-mono">{cargoTemp}°C</div>
-            <span className="text-[10px] text-emerald-700 font-semibold">Optimal Aeration</span>
+            <span className="text-[10px] text-emerald-700 font-semibold">{L('Optimal Aeration')}</span>
           </div>
 
           <div className="bg-white p-3.5 rounded-xl border border-slate-200">
             <div className="flex items-center justify-between text-slate-500 text-[10px] font-bold uppercase">
-              <span>FASTAG TOLL PASS</span>
+              <span>{L('FASTAG TOLL PASS')}</span>
               <Radio className="w-3.5 h-3.5 text-slate-400" />
             </div>
-            <div className="text-xl font-black text-slate-900 mt-1 font-mono">Paid (₹165)</div>
-            <span className="text-[10px] text-slate-500 font-semibold">Kasara Cleared</span>
+            <div className="text-xl font-black text-slate-900 mt-1 font-mono">{L('Paid (₹165)')}</div>
+            <span className="text-[10px] text-slate-500 font-semibold">{L('Kasara Cleared')}</span>
           </div>
 
           <div className="bg-white p-3.5 rounded-xl border border-slate-200">
             <div className="flex items-center justify-between text-slate-500 text-[10px] font-bold uppercase">
-              <span>DRIVER ADVANCE</span>
+              <span>{L('DRIVER ADVANCE')}</span>
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
             </div>
-            <div className="text-xl font-black text-emerald-700 mt-1 font-mono">100% Paid</div>
-            <span className="text-[10px] text-slate-500 font-semibold">₹4000 Escrowed</span>
+            <div className="text-xl font-black text-emerald-700 mt-1 font-mono">{L('100% Paid')}</div>
+            <span className="text-[10px] text-slate-500 font-semibold">₹{totalFreight} Escrow</span>
           </div>
         </div>
 
@@ -265,17 +267,17 @@ export const LiveTransportMap: React.FC<LiveTransportMapProps> = ({
 
           <div className="flex items-center gap-2">
             <div className="text-right">
-              <span className="text-[10px] font-bold text-slate-400 uppercase block">TOTAL FREIGHT</span>
+              <span className="text-[10px] font-bold text-slate-400 uppercase block">{L('TOTAL FREIGHT')}</span>
               <span className="text-base font-black text-slate-900 font-mono">₹{totalFreight.toLocaleString('en-IN')}</span>
             </div>
             <div className="h-8 w-px bg-slate-200 mx-2" />
             <div className="text-right">
-              <span className="text-[10px] font-bold text-emerald-700 uppercase block">FARMER SHARE (50%)</span>
+              <span className="text-[10px] font-bold text-emerald-700 uppercase block">{L('FARMER SHARE (50%)')}</span>
               <span className="text-base font-black text-emerald-700 font-mono">₹{farmerShareRs.toLocaleString('en-IN')}</span>
             </div>
             <div className="h-8 w-px bg-slate-200 mx-2" />
             <div className="text-right">
-              <span className="text-[10px] font-bold text-blue-700 uppercase block">BUYER SHARE (50%)</span>
+              <span className="text-[10px] font-bold text-blue-700 uppercase block">{L('BUYER SHARE (50%)')}</span>
               <span className="text-base font-black text-blue-700 font-mono">₹{wholesalerShareRs.toLocaleString('en-IN')}</span>
             </div>
           </div>
@@ -290,7 +292,7 @@ export const LiveTransportMap: React.FC<LiveTransportMapProps> = ({
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <div className="flex items-center gap-2">
                 <FileText className="w-5 h-5 text-[#16532b]" />
-                <h4 className="font-black text-base text-slate-900">Official GST e-Way Bill</h4>
+                <h4 className="font-black text-base text-slate-900">{L('Official GST e-Way Bill')}</h4>
               </div>
               <button 
                 onClick={() => setShowWaybillModal(false)}
@@ -335,7 +337,7 @@ export const LiveTransportMap: React.FC<LiveTransportMapProps> = ({
                 className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 transition-colors"
               >
                 <Navigation className="w-3.5 h-3.5 text-[#16532b]" />
-                <span>Open Route</span>
+                <span>{L('Open Route')}</span>
               </a>
               <button
                 onClick={() => {
@@ -345,7 +347,7 @@ export const LiveTransportMap: React.FC<LiveTransportMapProps> = ({
                 className="px-4 py-2 rounded-xl bg-[#16532b] hover:bg-green-800 text-white text-xs font-black flex items-center gap-1.5 transition-colors"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>Download PDF Slip</span>
+                <span>{L('Download PDF Slip')}</span>
               </button>
             </div>
           </div>

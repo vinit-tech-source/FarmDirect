@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   CloudSun, CloudRain, Sun, Wind, Droplets, Compass, 
-  AlertTriangle, CheckCircle, RefreshCw, MapPin, ChevronRight, Calendar
+  AlertTriangle, CheckCircle, RefreshCw, MapPin, ChevronRight
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { api } from '../api';
 
 interface WeatherData {
   city: string;
@@ -105,14 +106,48 @@ export const WeatherWidget: React.FC = () => {
   const [selectedCity, setSelectedCity] = useState<string>('Nashik');
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [showForecast, setShowForecast] = useState<boolean>(false);
+  const [liveWeather, setLiveWeather] = useState<WeatherData | null>(null);
 
-  const weather = REGION_WEATHER[selectedCity] || REGION_WEATHER['Nashik'];
+  const loadLiveWeather = async (city: string, refresh: boolean = false) => {
+    setIsRefreshing(true);
+    try {
+      const res = await api.getWeather(city, refresh);
+      setLiveWeather({
+        city: res.city || city,
+        state: res.state || 'Maharashtra',
+        temp: Math.round(Number(res.temperature_c ?? 26)),
+        feelsLike: Math.round(Number(res.feels_like_c ?? res.temperature_c ?? 26)),
+        condition: (res.condition as any) || 'Partly Cloudy',
+        humidity: Number(res.humidity_percent ?? 45),
+        windSpeed: Math.round(Number(res.wind_speed_kmh ?? 10)),
+        precipitationChance: Number(res.precipitation_chance ?? 0),
+        uvIndex: Number(res.uv_index ?? 6),
+        transitRisk: (res.transit_decay_risk as 'LOW' | 'MODERATE' | 'HIGH') || 'LOW',
+        advisory: res.advisory || 'Live Open-Meteo conditions nominal for highway dispatch.',
+        forecast: Array.isArray(res.forecast_3day)
+          ? res.forecast_3day.map((f: any) => ({
+              day: f.day,
+              temp: Math.round(Number(f.temp)),
+              condition: f.condition || 'Sunny',
+              rainChance: Number(f.rain_chance ?? f.rainChance ?? 0)
+            }))
+          : (REGION_WEATHER[city] || REGION_WEATHER['Nashik']).forecast
+      });
+    } catch {
+      setLiveWeather(REGION_WEATHER[city] || REGION_WEATHER['Nashik']);
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    loadLiveWeather(selectedCity, false);
+  }, [selectedCity]);
+
+  const weather = liveWeather || REGION_WEATHER[selectedCity] || REGION_WEATHER['Nashik'];
 
   const handleRefresh = () => {
-    setIsRefreshing(true);
-    setTimeout(() => {
-      setIsRefreshing(false);
-    }, 600);
+    loadLiveWeather(selectedCity, true);
   };
 
   const getConditionIcon = (condition: string) => {
@@ -168,7 +203,7 @@ export const WeatherWidget: React.FC = () => {
             onChange={(e) => setSelectedCity(e.target.value)}
             className="bg-white/10 hover:bg-white/15 text-white font-extrabold text-sm rounded-lg px-2.5 py-1 border border-white/20 outline-none cursor-pointer transition-all"
           >
-            {Object.keys(REGION_WEATHER).map(city => (
+            {['Nashik', 'Lasalgaon', 'Pune', 'Mumbai / Vashi APMC', 'Satara'].map(city => (
               <option key={city} value={city} className="text-gray-900 font-bold bg-white">
                 {city}
               </option>
@@ -210,19 +245,19 @@ export const WeatherWidget: React.FC = () => {
         <div className="md:col-span-7 grid grid-cols-3 gap-2.5">
           <div className="bg-white/10 backdrop-blur-sm rounded-xl p-3 border border-white/10 flex flex-col items-center text-center">
             <Droplets className="w-4 h-4 text-emerald-300 mb-1" />
-            <span className="text-[10px] uppercase font-bold text-emerald-200 tracking-wider">Humidity</span>
+            <span className="text-[10px] uppercase font-bold text-emerald-200 tracking-wider">{t('weather.humidity', 'Humidity')}</span>
             <span className="text-base font-extrabold text-white mt-0.5">{weather.humidity}%</span>
           </div>
 
           <div className="bg-white/10 backdrop-blur-sm rounded-xl p-3 border border-white/10 flex flex-col items-center text-center">
             <Wind className="w-4 h-4 text-emerald-300 mb-1" />
-            <span className="text-[10px] uppercase font-bold text-emerald-200 tracking-wider">Wind</span>
+            <span className="text-[10px] uppercase font-bold text-emerald-200 tracking-wider">{t('weather.wind', 'Wind')}</span>
             <span className="text-base font-extrabold text-white mt-0.5">{weather.windSpeed} km/h</span>
           </div>
 
           <div className="bg-white/10 backdrop-blur-sm rounded-xl p-3 border border-white/10 flex flex-col items-center text-center">
             <CloudRain className="w-4 h-4 text-emerald-300 mb-1" />
-            <span className="text-[10px] uppercase font-bold text-emerald-200 tracking-wider">Rain Risk</span>
+            <span className="text-[10px] uppercase font-bold text-emerald-200 tracking-wider">{t('weather.rain_risk', 'Rain Risk')}</span>
             <span className="text-base font-extrabold text-white mt-0.5">{weather.precipitationChance}%</span>
           </div>
         </div>

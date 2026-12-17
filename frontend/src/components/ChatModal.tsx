@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { ChatMessage } from '../types';
 import { Send, Lock, Unlock, MessageSquare, CheckCircle2, ShieldCheck, X } from 'lucide-react';
+import { useAppText } from '../locales/useAppText';
 
 interface ChatModalProps {
   isOpen: boolean;
@@ -17,6 +18,7 @@ export const ChatModal: React.FC<ChatModalProps> = ({
   onSendMessage,
   activeRole
 }) => {
+  const { L } = useAppText();
   const [inputText, setInputText] = useState('');
   const [isUnlocked, setIsUnlocked] = useState(false);
 
@@ -53,7 +55,7 @@ export const ChatModal: React.FC<ChatModalProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-black text-base text-slate-900">Live Negotiation Room #AG-ROOM-101</h3>
+                <h3 className="font-black text-base text-slate-900">{L('Live Negotiation Room #AG-ROOM-101')}</h3>
                 <span className="bg-emerald-100 text-emerald-900 text-[10px] font-black px-2 py-0.5 rounded-full uppercase border border-emerald-300 flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
                   WebSocket Active
@@ -156,7 +158,7 @@ export const ChatModal: React.FC<ChatModalProps> = ({
                 onClick={() => handleQuickChip('Let us use your local driver Santosh with 50/50 transport split.')}
                 className="bg-white hover:bg-emerald-50 text-slate-800 text-xs font-bold px-3 py-1.5 rounded-full border border-slate-200 whitespace-nowrap shadow-2xs transition-all cursor-pointer"
               >
-                Use local driver Santosh (Model 2)
+                Book local driver Santosh (Village Tempo)
               </button>
             </>
           ) : (

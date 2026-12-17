@@ -4,7 +4,7 @@ import {
   Clock, DollarSign, ArrowRight, Compass, ShieldCheck, PhoneCall,
   Navigation, Sparkles
 } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { useAppText } from '../locales/useAppText';
 import { api } from '../api';
 import { NEARBY_MARKETS_DATA, type PhysicalMarket } from './NearbyMarketsModal';
 
@@ -15,7 +15,7 @@ interface NearbyMarketsViewProps {
 export const NearbyMarketsView: React.FC<NearbyMarketsViewProps> = ({
   targetCropName = 'Desi Red Tomatoes'
 }) => {
-  const { t } = useTranslation();
+  const { L } = useAppText();
   const [markets, setMarkets] = useState<PhysicalMarket[]>(NEARBY_MARKETS_DATA);
   const [tempoBooked, setTempoBooked] = useState<boolean>(false);
   const [bookingMessage, setBookingMessage] = useState<string | null>(null);
@@ -65,7 +65,7 @@ export const NearbyMarketsView: React.FC<NearbyMarketsViewProps> = ({
           </div>
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h2 className="text-2xl font-black text-slate-900 tracking-tight">Nearby Physical Markets & Processing Plants</h2>
+              <h2 className="text-2xl font-black text-slate-900 tracking-tight">{L('Nearby Physical Markets & Processing Plants')}</h2>
               <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
                 Radius &lt; 35 km
               </span>

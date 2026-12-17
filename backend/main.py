@@ -1,15 +1,146 @@
-from fastapi import FastAPI, Depends, HTTPException, status, File, UploadFile
+from fastapi import FastAPI, Depends, HTTPException, status, File, UploadFile, Form
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
+from sqlalchemy import text
 from datetime import datetime
 from typing import Optional, List
 import math
+import json
+import hashlib
+import secrets
 import schemas
 import models
-from database import engine, get_db
+import vision_engine
+import assistant_engine
+import mandi_sync
+import weather_service
+from database import engine, get_db, DB_STATUS
 
-# Create tables
+# Create tables and ensure newly added auth columns exist on existing databases
 models.Base.metadata.create_all(bind=engine)
+with engine.begin() as _conn:
+    try:
+        if engine.dialect.name == "postgresql":
+            _conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS username VARCHAR"))
+            _conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash VARCHAR"))
+    except Exception:
+        pass
+
+
+def _hash_password(password: str, salt: Optional[str] = None) -> str:
+    s = salt or secrets.token_hex(8)
+    dk = hashlib.pbkdf2_hmac("sha256", (password or "").encode("utf-8"), s.encode("utf-8"), 100000)
+    return f"{s}${dk.hex()}"
+
+
+def _verify_password(password: str, stored_hash: Optional[str]) -> bool:
+    if not stored_hash or "$" not in stored_hash:
+        return password == "123456"
+    s, expected = stored_hash.split("$", 1)
+    dk = hashlib.pbkdf2_hmac("sha256", (password or "").encode("utf-8"), s.encode("utf-8"), 100000)
+    return dk.hex() == expected
+
+
+def _ensure_marketplace_seed():
+    from database import SessionLocal
+    db = SessionLocal()
+    try:
+        default_accounts = [
+            ("Ramesh Patel", "+91 98221 45892", "farmer", "Nashik", "Maharashtra"),
+            ("Amit Agarwal", "+91 91673 89210", "wholesaler", "Vashi APMC, Navi Mumbai", "Maharashtra"),
+            ("Santosh Gite", "+91 94220 81234", "logistics", "Pimpalgaon APMC Yard, Nashik", "Maharashtra"),
+        ]
+        for uname, phone, role, city, state in default_accounts:
+            u = db.query(models.User).filter(models.User.phone == phone).first()
+            if not u:
+                u = db.query(models.User).filter(models.User.role == role).first()
+            if not u:
+                u = models.User(
+                    phone=phone,
+                    username=uname.lower(),
+                    password_hash=_hash_password("123456"),
+                    name=uname,
+                    role=role,
+                    city=city,
+                    state=state,
+                    is_verified=True,
+                )
+                db.add(u)
+            else:
+                if not u.username:
+                    u.username = uname.lower()
+                if not u.password_hash:
+                    u.password_hash = _hash_password("123456")
+                if not u.name:
+                    u.name = uname
+                if not u.city:
+                    u.city = city
+                u.is_verified = True
+        db.commit()
+
+        # Ensure starter crops have clean images & varieties
+        tomato_img = "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=800&q=80"
+        onion_img = "https://images.unsplash.com/photo-1618512496248-a07fe83aa8cb?auto=format&fit=crop&w=800&q=80"
+        spinach_img = "https://images.unsplash.com/photo-1576045057995-568f588f82fb?auto=format&fit=crop&w=800&q=80"
+
+        all_crops = db.query(models.Crop).all()
+        for c in all_crops:
+            if not c.photos:
+                img = onion_img if "onion" in c.name.lower() else spinach_img if "spinach" in c.name.lower() else tomato_img
+                c.photos = json.dumps([img])
+        if len(all_crops) < 3:
+            farmer_u = db.query(models.User).filter(models.User.role == "farmer").first()
+            fid = farmer_u.id if farmer_u else 1
+            if not any("spinach" in c.name.lower() for c in all_crops):
+                db.add(models.Crop(
+                    farmer_id=fid,
+                    name="Fresh Baby Spinach (Palak Bunches)",
+                    variety="Organic Desi Green",
+                    category="CAT_C",
+                    shelf_life_category=1,
+                    f0_score=91.0,
+                    quantity_kg=300.0,
+                    price_per_kg=16.0,
+                    farmer_asking_price=16.0,
+                    min_acceptable_price=14.0,
+                    harvest_datetime=datetime.utcnow(),
+                    photos=json.dumps([spinach_img]),
+                    status="active",
+                ))
+        db.commit()
+
+        # Seed initial buy requests & escrow so Farmer & Wholesaler transaction feeds have real DB rows
+        if db.query(models.BuyRequest).count() == 0:
+            farmer_u = db.query(models.User).filter(models.User.role == "farmer").first()
+            whole_u = db.query(models.User).filter(models.User.role == "wholesaler").first()
+            first_crop = db.query(models.Crop).first()
+            if farmer_u and whole_u and first_crop:
+                br1 = models.BuyRequest(
+                    crop_id=first_crop.id,
+                    farmer_id=farmer_u.id,
+                    wholesaler_id=whole_u.id,
+                    quantity_requested_kg=500.0,
+                    offered_price_per_kg=16.0,
+                    status="pending",
+                )
+                db.add(br1)
+                db.commit()
+                db.refresh(br1)
+                db.add(models.LogisticsEscrow(
+                    buy_request_id=br1.id,
+                    total_freight_cost=2000.0,
+                    farmer_share=1000.0,
+                    wholesaler_share=1000.0,
+                    status="escrow_locked",
+                ))
+                db.commit()
+    except Exception as exc:
+        db.rollback()
+        print("[Seed warning]:", exc)
+    finally:
+        db.close()
+
+_ensure_marketplace_seed()
 
 app = FastAPI(title="FarmDirect API")
 
@@ -30,6 +161,73 @@ def haversine(lat1, lon1, lat2, lon2):
     return R * c
 
 # --- AUTH ---
+@app.post("/auth/signup")
+def auth_signup(req: schemas.AuthSignupRequest, db: Session = Depends(get_db)):
+    clean_phone = req.phone.strip()
+    clean_name = req.name.strip()
+    role_norm = req.role.strip().lower()
+    if role_norm not in ("farmer", "wholesaler", "logistics"):
+        role_norm = "farmer"
+
+    existing = db.query(models.User).filter(
+        (models.User.phone == clean_phone) | (models.User.username == clean_name.lower())
+    ).first()
+    if existing:
+        existing.name = clean_name
+        existing.city = req.location or existing.city
+        existing.role = role_norm
+        existing.password_hash = _hash_password(req.password)
+        db.commit()
+        db.refresh(existing)
+        user = existing
+    else:
+        user = models.User(
+            phone=clean_phone,
+            username=clean_name.lower(),
+            password_hash=_hash_password(req.password),
+            name=clean_name,
+            role=role_norm,
+            city=req.location or "Maharashtra",
+            state="Maharashtra",
+            is_verified=True,
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+
+    return {
+        "user_id": user.id,
+        "name": user.name,
+        "phone": user.phone,
+        "role": user.role.upper(),
+        "location": user.city or "Maharashtra",
+        "is_verified": user.is_verified,
+    }
+
+
+@app.post("/auth/login")
+def auth_login(req: schemas.AuthLoginRequest, db: Session = Depends(get_db)):
+    uname = req.username.strip()
+    user = db.query(models.User).filter(
+        (models.User.username == uname.lower()) | (models.User.phone == uname) | (models.User.name.ilike(uname))
+    ).first()
+    if not user:
+        raise HTTPException(status_code=401, detail="Account not found in database. Please sign up first.")
+    if req.role and user.role.upper() != req.role.strip().upper():
+        raise HTTPException(status_code=403, detail=f"This account is registered under the {user.role.upper()} portal.")
+    if not _verify_password(req.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Incorrect password. Please try again.")
+
+    return {
+        "user_id": user.id,
+        "name": user.name or uname,
+        "phone": user.phone,
+        "role": user.role.upper(),
+        "location": user.city or "Nashik District, Maharashtra",
+        "is_verified": user.is_verified,
+    }
+
+
 @app.post("/auth/verify-otp")
 def verify_otp(request: schemas.VerifyOTP, db: Session = Depends(get_db)):
     if request.otp != "1234":
@@ -54,24 +252,89 @@ def verify_otp(request: schemas.VerifyOTP, db: Session = Depends(get_db)):
 
 # --- AI GRADING ---
 @app.post("/crops/grade")
-def grade_crop(file: UploadFile = File(...)):
-    # Mock AI Grading (YOLOv8 + OpenCV)
-    # Returns F0 score, shelf_life_category, and dynamic price
-    f0_score = 88.5
-    shelf_life_category = 1 # Short shelf life by default for mock
-    P_raw = 20.0
-    P_final = P_raw * (f0_score / 100.0) * 1.1 # 10% availability multiplier
-    
+async def grade_crop(file: UploadFile = File(...), crop_name: str = "auto", db: Session = Depends(get_db)):
+    file_bytes = await file.read()
+    try:
+        res = vision_engine.analyze_produce_image(
+            file_bytes=file_bytes,
+            model_variant="detect",
+            crop_name=crop_name,
+            confidence_threshold=0.70,
+            benchmark_resolver=lambda c: mandi_sync.get_live_india_benchmark_for_crop(db, c),
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Unable to inspect image: {exc}")
+
+    cat_num = 3 if res["category"] == "CAT_A" else 2 if res["category"] == "CAT_B" else 1
     return {
-        "f0_score": f0_score,
-        "shelf_life_category": shelf_life_category,
-        "suggested_price": round(P_final, 2),
-        "grade": "Grade A" if f0_score >= 80 else "Grade B"
+        **res,
+        "shelf_life_category": cat_num,
     }
 
 # --- CROPS ---
+def _format_crop_listing(c: models.Crop, db: Session) -> dict:
+    farmer = c.farmer
+    default_img = (
+        "https://images.unsplash.com/photo-1618512496248-a07fe83aa8cb?auto=format&fit=crop&w=800&q=80"
+        if "onion" in c.name.lower()
+        else "https://images.unsplash.com/photo-1576045057995-568f588f82fb?auto=format&fit=crop&w=800&q=80"
+        if "spinach" in c.name.lower()
+        else "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=800&q=80"
+    )
+    img_url = default_img
+    if c.photos:
+        try:
+            parsed = json.loads(c.photos)
+            if isinstance(parsed, list) and parsed:
+                img_url = parsed[0]
+        except Exception:
+            if c.photos.startswith("http"):
+                img_url = c.photos
+
+    req_count = db.query(models.BuyRequest).filter(models.BuyRequest.crop_id == c.id).count()
+    cat_code = c.category if c.category in ("CAT_A", "CAT_B", "CAT_C") else ("CAT_A" if c.shelf_life_category == 3 else "CAT_B" if c.shelf_life_category == 2 else "CAT_C")
+    f0 = float(c.f0_score or 92.0)
+    shelf_h = 1200 if cat_code == "CAT_B" else 3600 if cat_code == "CAT_A" else 48
+    return {
+        "id": f"crop_{c.id}",
+        "db_id": c.id,
+        "farmerId": f"farmer_{c.farmer_id}",
+        "farmerName": farmer.name if farmer and farmer.name else "Ramesh Patel",
+        "farmerLocation": f"{farmer.city}, {farmer.state or 'MH'}" if farmer and farmer.city else "Nashik, MH",
+        "distanceKm": 160 if cat_code != "CAT_A" else 220,
+        "title": c.name,
+        "variety": c.variety or "FarmDirect Verified",
+        "category": cat_code,
+        "stockKg": float(c.quantity_kg),
+        "askingPricePerKg": float(c.farmer_asking_price),
+        "mandiBenchmarkPrice": round(float(c.price_per_kg or c.farmer_asking_price) * 0.90, 2),
+        "aiSuggestedPrice": float(c.price_per_kg or c.farmer_asking_price),
+        "harvestTimestamp": "Harvested Today" if c.created_at and c.created_at.date() == datetime.utcnow().date() else (c.harvest_datetime.strftime("%d %b %Y") if c.harvest_datetime else "Recent"),
+        "initialQualityF0": f0,
+        "currentFreshnessScore": f0,
+        "predictedShelfLifeHours": shelf_h,
+        "conditionLabel": "OPTIMAL" if f0 >= 80 else "MODERATE_RISK" if f0 >= 62 else "HIGH_RISK",
+        "grade": "Grade A (Premium)" if f0 >= 80 else "Grade B (Standard)",
+        "imageUrl": img_url,
+        "views": 14 + c.id * 7,
+        "activeRequests": req_count,
+    }
+
+
+@app.get("/crops/feed")
+def get_crops_feed(db: Session = Depends(get_db)):
+    crops = db.query(models.Crop).filter(models.Crop.status == "active").order_by(models.Crop.id.desc()).all()
+    return [_format_crop_listing(c, db) for c in crops]
+
+
 @app.post("/crops")
-def create_crop(crop: schemas.CropCreate, farmer_id: int, db: Session = Depends(get_db)):
+def create_crop(crop: schemas.CropCreate, farmer_id: int = 1, db: Session = Depends(get_db)):
+    photos_json = json.dumps([crop.image_url]) if crop.image_url else None
+    try:
+        h_dt = datetime.fromisoformat(crop.harvest_datetime.replace('Z', '+00:00'))
+    except Exception:
+        h_dt = datetime.utcnow()
+
     db_crop = models.Crop(
         farmer_id=farmer_id,
         name=crop.name,
@@ -80,14 +343,16 @@ def create_crop(crop: schemas.CropCreate, farmer_id: int, db: Session = Depends(
         shelf_life_category=crop.shelf_life_category,
         f0_score=crop.f0_score,
         quantity_kg=crop.quantity_kg,
-        harvest_datetime=datetime.fromisoformat(crop.harvest_datetime.replace('Z', '+00:00')),
+        price_per_kg=crop.farmer_asking_price,
         farmer_asking_price=crop.farmer_asking_price,
-        min_acceptable_price=crop.min_acceptable_price
+        min_acceptable_price=crop.min_acceptable_price,
+        harvest_datetime=h_dt,
+        photos=photos_json,
     )
     db.add(db_crop)
     db.commit()
     db.refresh(db_crop)
-    return {"message": "Crop created", "crop_id": db_crop.id}
+    return {"message": "Crop created", "crop_id": db_crop.id, "listing": _format_crop_listing(db_crop, db)}
 
 @app.get("/crops", response_model=list[schemas.CropResponse])
 def get_all_crops(wholesaler_id: int, db: Session = Depends(get_db)):
@@ -172,6 +437,76 @@ def get_messages(user_id: int, other_user_id: int, db: Session = Depends(get_db)
         ((models.ChatMessage.sender_id == other_user_id) & (models.ChatMessage.receiver_id == user_id))
     ).order_by(models.ChatMessage.created_at).all()
     return msgs
+
+@app.get("/api/requests/feed")
+def get_requests_feed(role: str = "FARMER", user_id: int = 1, db: Session = Depends(get_db)):
+    r_upper = role.strip().upper()
+    if r_upper == "WHOLESALER":
+        reqs = db.query(models.BuyRequest).filter(models.BuyRequest.wholesaler_id == user_id).order_by(models.BuyRequest.id.desc()).all()
+    else:
+        reqs = db.query(models.BuyRequest).order_by(models.BuyRequest.id.desc()).all()
+
+    out = []
+    for req in reqs:
+        crop = req.crop
+        farmer = db.query(models.User).filter(models.User.id == req.farmer_id).first()
+        wholesaler = db.query(models.User).filter(models.User.id == req.wholesaler_id).first()
+        esc = db.query(models.LogisticsEscrow).filter(models.LogisticsEscrow.buy_request_id == req.id).first()
+        out.append({
+            "id": req.id,
+            "crop_id": req.crop_id,
+            "crop_name": crop.name if crop else "Fresh Produce",
+            "asking_price": float(crop.farmer_asking_price) if crop else float(req.offered_price_per_kg),
+            "farmer_name": farmer.name if farmer and farmer.name else "Ramesh Patel",
+            "wholesaler_name": wholesaler.name if wholesaler and wholesaler.name else "Amit Agarwal",
+            "wholesaler_location": wholesaler.city if wholesaler and wholesaler.city else "Vashi APMC",
+            "quantity_kg": float(req.quantity_requested_kg),
+            "offered_price": float(req.offered_price_per_kg),
+            "total_value": round(float(req.quantity_requested_kg) * float(req.offered_price_per_kg), 2),
+            "escrow_freight": float(esc.total_freight_cost) if esc else 0.0,
+            "escrow_status": esc.status if esc else "none",
+            "status": req.status,
+            "created_at": req.created_at.strftime("%d %b, %I:%M %p") if req.created_at else "Today",
+        })
+    return out
+
+
+@app.post("/api/requests/{request_id}/status")
+def update_request_status(request_id: int, status_val: str = "confirmed", db: Session = Depends(get_db)):
+    req = db.query(models.BuyRequest).filter(models.BuyRequest.id == request_id).first()
+    if not req:
+        raise HTTPException(status_code=404, detail="Request not found")
+    req.status = status_val.strip().lower()
+    db.commit()
+    return {"id": req.id, "status": req.status}
+
+
+@app.get("/api/escrow/feed")
+def get_escrow_feed(db: Session = Depends(get_db)):
+    rows = db.query(models.LogisticsEscrow).order_by(models.LogisticsEscrow.id.desc()).all()
+    out = []
+    for e in rows:
+        req = e.buy_request
+        crop = req.crop if req else None
+        farmer = db.query(models.User).filter(models.User.id == req.farmer_id).first() if req else None
+        wholesaler = db.query(models.User).filter(models.User.id == req.wholesaler_id).first() if req else None
+        crop_val = float(req.quantity_requested_kg * req.offered_price_per_kg) if req else 0.0
+        out.append({
+            "id": e.id,
+            "tx_code": f"#ORD-{9900 + e.id}",
+            "date": e.created_at.strftime("%d %b %Y, %I:%M %p") if e.created_at else "Today",
+            "crop_name": crop.name if crop else "Desi Red Tomatoes",
+            "quantity_kg": float(req.quantity_requested_kg) if req else 0.0,
+            "farmer_name": farmer.name if farmer and farmer.name else "Ramesh Patel",
+            "wholesaler_name": wholesaler.name if wholesaler and wholesaler.name else "Amit Agarwal",
+            "crop_value": round(crop_val, 2),
+            "freight_total": float(e.total_freight_cost),
+            "farmer_share": float(e.farmer_share),
+            "wholesaler_share": float(e.wholesaler_share),
+            "status": e.status,
+        })
+    return out
+
 
 @app.post("/escrow")
 def create_escrow(escrow: schemas.EscrowCreate, db: Session = Depends(get_db)):
@@ -267,10 +602,12 @@ WEATHER_REGIONS = {
 }
 
 @app.get("/api/weather", response_model=schemas.WeatherResponse)
-def get_weather(city: str = "Nashik"):
+def get_weather(city: str = "Nashik", refresh: bool = False):
+    live = weather_service.get_live_weather(city=city, force_refresh=refresh)
+    if live:
+        return live
     norm_city = city.lower().split()[0]
-    data = WEATHER_REGIONS.get(norm_city, WEATHER_REGIONS["nashik"])
-    return data
+    return WEATHER_REGIONS.get(norm_city, WEATHER_REGIONS["nashik"])
 
 # --- CROP ADVISORY & RECOMMENDATION ENGINE ---
 @app.post("/api/advisory/recommend-crops", response_model=list[schemas.CropRecommendationItem])
@@ -595,7 +932,22 @@ DISEASE_KNOWLEDGE_BASE = {
 }
 
 @app.post("/crops/disease-predict", response_model=schemas.DiseasePredictionResponse)
-def predict_disease(sample_type: str = "early_blight", file: Optional[UploadFile] = File(None)):
+async def predict_disease(
+    sample_type: str = "early_blight",
+    image_url: Optional[str] = Form(None),
+    file: Optional[UploadFile] = File(None),
+):
+    file_bytes = await file.read() if file else None
+    if file_bytes or image_url:
+        try:
+            return vision_engine.analyze_leaf_disease(
+                file_bytes=file_bytes,
+                image_url=image_url,
+                sample_type_hint=sample_type,
+            )
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=f"Unable to analyze leaf image: {exc}")
+
     norm_type = sample_type.lower()
     if "late" in norm_type:
         data = DISEASE_KNOWLEDGE_BASE["late_blight"]
@@ -605,46 +957,142 @@ def predict_disease(sample_type: str = "early_blight", file: Optional[UploadFile
         data = DISEASE_KNOWLEDGE_BASE["early_blight"]
     return data
 
+def _persist_inspection(
+    db: Session,
+    res: dict,
+    source_name: str,
+    confidence_threshold: float,
+) -> Optional[int]:
+    try:
+        rec = models.CropInspectionRecord(
+            source_name=source_name[:120],
+            inferred_crop=res.get("inferred_crop", "tomato"),
+            category=res.get("category", "CAT_C"),
+            model_variant=res.get("model_variant", "Surface Defect Inspection"),
+            f0_score=float(res.get("f0_score", 0.0)),
+            grade=res.get("grade", "Grade A"),
+            defect_count=int(res.get("defect_count", 0)),
+            color_ripeness_score=float(res.get("color_ripeness_score", 0.0)),
+            suggested_price=float(res.get("suggested_price", 0.0)),
+            predicted_shelf_life_hours=int(res.get("predicted_shelf_life_hours", 48)),
+            confidence_threshold=float(confidence_threshold),
+            result_json=json.dumps(res),
+        )
+        db.add(rec)
+        db.commit()
+        db.refresh(rec)
+        return rec.id
+    except Exception:
+        db.rollback()
+        return None
+
 @app.post("/crops/grade-v2", response_model=schemas.MultiModelGradeResponse)
-def grade_crop_v2(model_variant: str = "detect", crop_name: str = "tomato", file: Optional[UploadFile] = File(None)):
-    variant = model_variant.lower()
-    
-    if "seg" in variant:
-        return {
-            "model_variant": "YOLOv8-Seg (Instance Segmentation)",
-            "f0_score": 96.0,
-            "grade": "Grade A",
-            "defects_detected": ["Zero background contamination", "Clear calyx boundary isolated"],
-            "defect_count": 0,
-            "mask_area_ratio": 0.846,
-            "color_ripeness_score": 95.8,
-            "suggested_price": 18.50,
-            "latency_ms": 14.2
+async def grade_crop_v2(
+    model_variant: str = "detect",
+    crop_name: str = "auto",
+    confidence_threshold: float = 0.70,
+    image_url: Optional[str] = Form(None),
+    source_label: Optional[str] = Form(None),
+    file: Optional[UploadFile] = File(None),
+    db: Session = Depends(get_db),
+):
+    file_bytes = await file.read() if file else None
+    if not file_bytes and not image_url:
+        raise HTTPException(status_code=400, detail="Please upload a crop image or select a sample image to inspect.")
+
+    try:
+        res = vision_engine.analyze_produce_image(
+            file_bytes=file_bytes,
+            image_url=image_url,
+            model_variant=model_variant,
+            crop_name=crop_name,
+            confidence_threshold=max(0.50, min(0.95, float(confidence_threshold))),
+            benchmark_resolver=lambda c: mandi_sync.get_live_india_benchmark_for_crop(db, c),
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Image analysis failed: {exc}")
+
+    src_name = source_label or (file.filename if file and file.filename else (image_url or crop_name))
+    res["inspection_id"] = _persist_inspection(db, res, src_name, confidence_threshold)
+    return res
+
+@app.post("/crops/compare-modes")
+async def compare_inspection_modes(
+    crop_name: str = "auto",
+    confidence_threshold: float = 0.70,
+    image_url: Optional[str] = Form(None),
+    source_label: Optional[str] = Form(None),
+    file: Optional[UploadFile] = File(None),
+    db: Session = Depends(get_db),
+):
+    file_bytes = await file.read() if file else None
+    if not file_bytes and not image_url:
+        raise HTTPException(status_code=400, detail="Please upload a crop image or select a sample image.")
+
+    try:
+        bench_fn = lambda c: mandi_sync.get_live_india_benchmark_for_crop(db, c)
+        detect_res = vision_engine.analyze_produce_image(
+            file_bytes=file_bytes,
+            image_url=image_url,
+            model_variant="detect",
+            crop_name=crop_name,
+            confidence_threshold=max(0.50, min(0.95, float(confidence_threshold))),
+            benchmark_resolver=bench_fn,
+        )
+        seg_res = vision_engine.analyze_produce_image(
+            file_bytes=file_bytes,
+            image_url=image_url,
+            model_variant="seg",
+            crop_name=crop_name,
+            confidence_threshold=max(0.50, min(0.95, float(confidence_threshold))),
+            benchmark_resolver=bench_fn,
+        )
+        cls_res = vision_engine.analyze_produce_image(
+            file_bytes=file_bytes,
+            image_url=image_url,
+            model_variant="cls",
+            crop_name=crop_name,
+            confidence_threshold=max(0.50, min(0.95, float(confidence_threshold))),
+            benchmark_resolver=bench_fn,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Multi-mode inspection failed: {exc}")
+
+    src_name = source_label or (file.filename if file and file.filename else (image_url or crop_name))
+    inspection_id = _persist_inspection(db, detect_res, f"{src_name} (3-Mode Compare)", confidence_threshold)
+    return {
+        "inspection_id": inspection_id,
+        "inferred_crop": detect_res["inferred_crop"],
+        "detect": detect_res,
+        "seg": seg_res,
+        "cls": cls_res,
+    }
+
+@app.get("/crops/inspections")
+def get_recent_inspections(limit: int = 8, db: Session = Depends(get_db)):
+    rows = (
+        db.query(models.CropInspectionRecord)
+        .order_by(models.CropInspectionRecord.created_at.desc())
+        .limit(min(25, max(1, limit)))
+        .all()
+    )
+    return [
+        {
+            "id": r.id,
+            "source_name": r.source_name,
+            "inferred_crop": r.inferred_crop,
+            "category": r.category,
+            "model_variant": r.model_variant,
+            "f0_score": r.f0_score,
+            "grade": r.grade,
+            "defect_count": r.defect_count,
+            "color_ripeness_score": r.color_ripeness_score,
+            "suggested_price": r.suggested_price,
+            "predicted_shelf_life_hours": r.predicted_shelf_life_hours,
+            "created_at": r.created_at.isoformat() if r.created_at else None,
         }
-    elif "cls" in variant:
-        return {
-            "model_variant": "YOLOv8-Cls (Color & Ripeness Classification)",
-            "f0_score": 94.5,
-            "grade": "Grade A",
-            "defects_detected": ["High Lycopene Red Spectrum 94%", "Uniform Surface Firmness"],
-            "defect_count": 0,
-            "mask_area_ratio": 0.880,
-            "color_ripeness_score": 96.2,
-            "suggested_price": 18.20,
-            "latency_ms": 9.8
-        }
-    else: # detect
-        return {
-            "model_variant": "YOLOv8-Detect (Surface Defect Localization)",
-            "f0_score": 96.0,
-            "grade": "Grade A",
-            "defects_detected": ["Zero skin micro-cracks", "Zero fungal blemishes"],
-            "defect_count": 0,
-            "mask_area_ratio": 0.825,
-            "color_ripeness_score": 95.0,
-            "suggested_price": 18.50,
-            "latency_ms": 18.6
-        }
+        for r in rows
+    ]
 
 # --- NEARBY PHYSICAL MARKETS & MITIGATION ENGINE ---
 NEARBY_PHYSICAL_MARKETS = [
@@ -1278,8 +1726,25 @@ AGMARKNET_OFFICIAL_RATES = [
 ]
 
 @app.get("/api/market-rates/agmarknet")
-def get_agmarknet_market_rates(category: Optional[str] = None, search: Optional[str] = None):
-    rates = AGMARKNET_OFFICIAL_RATES
+def get_agmarknet_market_rates(
+    category: Optional[str] = None,
+    search: Optional[str] = None,
+    refresh: bool = False,
+    db: Session = Depends(get_db),
+):
+    sync_meta = mandi_sync.sync_live_india_rates(db, force_refresh=refresh)
+    live_rows = db.query(models.LiveMandiRateRecord).all()
+    if live_rows:
+        rates = mandi_sync.format_records_for_dashboard(live_rows)
+        source_text = "data.gov.in (OGD India / AGMARKNET Live APMC Network)"
+        bulletin_date = live_rows[0].arrival_date or datetime.now().strftime("%d/%m/%Y")
+        status_label = sync_meta.get("source", "LIVE_DATA_GOV_IN")
+    else:
+        rates = AGMARKNET_OFFICIAL_RATES
+        source_text = "Directorate of Marketing & Inspection (DMI), Govt. of India (Offline Baseline)"
+        bulletin_date = datetime.now().strftime("%d-%b-%Y").upper()
+        status_label = "FALLBACK_BASELINE"
+
     if category and category.upper() != "ALL":
         rates = [r for r in rates if r["category"].upper() == category.upper()]
     if search:
@@ -1289,14 +1754,152 @@ def get_agmarknet_market_rates(category: Optional[str] = None, search: Optional[
             if s in r["commodity"].lower() or s in r["variety"].lower() or s in r["apmc_market"].lower() or s in r["state"].lower()
         ]
     return {
-        "status": "LIVE_FEED_ACTIVE",
-        "source": "Directorate of Marketing & Inspection (DMI), Ministry of Agriculture & Farmers Welfare, Govt. of India",
-        "bulletin_date": "29-OCT-2026",
-        "last_synced_utc": datetime.utcnow().isoformat(),
+        "status": status_label,
+        "source": source_text,
+        "bulletin_date": bulletin_date,
+        "last_synced_utc": sync_meta.get("last_synced_utc") or datetime.utcnow().isoformat(),
         "total_records": len(rates),
-        "official_portals": ["https://agmarknet.gov.in", "https://enam.gov.in"],
+        "official_portals": ["https://data.gov.in", "https://agmarknet.gov.in", "https://enam.gov.in"],
         "records": rates
     }
+
+@app.post("/api/market-rates/sync")
+def force_sync_india_rates(db: Session = Depends(get_db)):
+    return mandi_sync.sync_live_india_rates(db, force_refresh=True)
+
+@app.get("/api/transporter/profile")
+def get_transporter_profile(phone: str, db: Session = Depends(get_db)):
+    record = db.query(models.TransporterProfileRecord).filter(
+        models.TransporterProfileRecord.phone == phone
+    ).first()
+    if not record:
+        return {"found": False, "profile": None}
+    return {"found": True, "profile": json.loads(record.profile_json)}
+
+@app.put("/api/transporter/profile")
+def upsert_transporter_profile(payload: schemas.TransporterProfilePayload, db: Session = Depends(get_db)):
+    record = db.query(models.TransporterProfileRecord).filter(
+        models.TransporterProfileRecord.phone == payload.phone
+    ).first()
+    serialized = json.dumps(payload.dict())
+    if record:
+        record.profile_json = serialized
+        record.updated_at = datetime.utcnow()
+    else:
+        record = models.TransporterProfileRecord(
+            phone=payload.phone,
+            profile_json=serialized
+        )
+        db.add(record)
+    db.commit()
+    db.refresh(record)
+    return {"status": "saved", "profile": payload.dict()}
+
+@app.get("/api/health")
+def health_check(db: Session = Depends(get_db)):
+    db.execute(text("SELECT 1"))
+    return {
+        "status": "ok",
+        "database_mode": DB_STATUS["mode"],
+        "database_target": DB_STATUS["target"],
+        "remote_configured": DB_STATUS["remote_configured"],
+        "remote_error": DB_STATUS["remote_error"],
+        "counts": {
+            "users": db.query(models.User).count(),
+            "crops": db.query(models.Crop).count(),
+            "transporter_profiles": db.query(models.TransporterProfileRecord).count(),
+            "crop_inspections": db.query(models.CropInspectionRecord).count(),
+            "assistant_messages": db.query(models.AssistantMessageRecord).count(),
+            "live_mandi_rates": db.query(models.LiveMandiRateRecord).count(),
+        },
+    }
+
+
+# --- 3-LEVEL ROLE-AWARE AI ASSISTANT ---
+@app.post("/api/assistant/chat")
+async def assistant_chat(
+    role: str = Form("FARMER"),
+    user_phone: str = Form(""),
+    user_name: Optional[str] = Form(None),
+    message: str = Form(""),
+    language: str = Form("en"),
+    file: Optional[UploadFile] = File(None),
+    db: Session = Depends(get_db),
+):
+    file_bytes = await file.read() if file else None
+    if not message.strip() and not file_bytes:
+        raise HTTPException(status_code=400, detail="Please enter a message or upload an image.")
+    live_rows = db.query(models.LiveMandiRateRecord).all()
+    rates_for_ai = mandi_sync.format_records_for_dashboard(live_rows) if live_rows else AGMARKNET_OFFICIAL_RATES
+    return assistant_engine.run_assistant_turn(
+        db=db,
+        role=role,
+        user_phone=user_phone,
+        user_name=user_name,
+        message=message,
+        language=language,
+        agmarknet_rates=rates_for_ai,
+        weather_db=WEATHER_REGIONS,
+        file_bytes=file_bytes,
+    )
+
+
+@app.post("/api/assistant/execute-action")
+def assistant_execute_action(payload: schemas.AssistantActionExecuteRequest, db: Session = Depends(get_db)):
+    try:
+        return assistant_engine.execute_authorized_action(
+            db=db,
+            role=payload.role,
+            user_phone=payload.user_phone,
+            action_type=payload.action_type,
+            params=payload.params,
+            lang=payload.language,
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.get("/api/assistant/history")
+def get_assistant_history(role: str = "FARMER", user_phone: str = "", limit: int = 30, db: Session = Depends(get_db)):
+    safe_r = assistant_engine._safe_role(role)
+    q = db.query(models.AssistantMessageRecord).filter(models.AssistantMessageRecord.role == safe_r)
+    if user_phone:
+        q = q.filter(models.AssistantMessageRecord.user_phone == user_phone)
+    rows = q.order_by(models.AssistantMessageRecord.id.desc()).limit(min(50, max(1, limit))).all()
+    rows.reverse()
+    out = []
+    for r in rows:
+        extra = {}
+        if r.action_payload_json:
+            try:
+                extra = json.loads(r.action_payload_json)
+            except Exception:
+                extra = {}
+        out.append({
+            "id": str(r.id),
+            "sender": r.sender,
+            "text": r.message,
+            "level_used": r.level_used,
+            "highlights": extra.get("highlights", []),
+            "action": extra.get("action"),
+            "vision": extra.get("vision"),
+            "created_at": r.created_at.isoformat() if r.created_at else None,
+        })
+    return out
+
+
+@app.delete("/api/assistant/history")
+def clear_assistant_history(role: str = "FARMER", user_phone: str = "", db: Session = Depends(get_db)):
+    safe_r = assistant_engine._safe_role(role)
+    q = db.query(models.AssistantMessageRecord).filter(models.AssistantMessageRecord.role == safe_r)
+    if user_phone:
+        q = q.filter(models.AssistantMessageRecord.user_phone == user_phone)
+    deleted = q.delete()
+    db.commit()
+    return {"deleted": deleted}
+
 
 if __name__ == "__main__":
     import uvicorn

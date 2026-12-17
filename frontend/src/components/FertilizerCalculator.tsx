@@ -241,7 +241,7 @@ export const FertilizerCalculator: React.FC = () => {
             <div className="bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200 text-center shadow-xs">
               <span className="text-[11px] font-mono font-black uppercase tracking-wider text-emerald-800 block">Potassium (K)</span>
               <span className="text-3xl font-black text-[#16532b] my-1 block">{totalK} kg</span>
-              <span className="text-[11px] text-emerald-700 font-medium">Fruit Firmness & F₀</span>
+              <span className="text-[11px] text-emerald-700 font-medium">Fruit Firmness &amp; Quality</span>
             </div>
           </div>
 

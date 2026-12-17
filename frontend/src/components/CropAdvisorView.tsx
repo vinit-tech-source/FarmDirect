@@ -5,6 +5,7 @@ import {
   CheckCircle2, ArrowRight, ShieldCheck, Scale
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useAppText } from '../locales/useAppText';
 
 interface RecommendedCrop {
   name: string;
@@ -193,8 +194,7 @@ interface CropAdvisorViewProps {
 }
 
 export const CropAdvisorView: React.FC<CropAdvisorViewProps> = ({ onQuickListCrop }) => {
-  const { t, i18n } = useTranslation();
-  const currentLang = i18n.language || 'en';
+  const { L, lang: currentLang } = useAppText();
 
   const [season, setSeason] = useState<'Kharif' | 'Rabi' | 'Zaid'>('Kharif');
   const [soilType, setSoilType] = useState<string>('Black Cotton');
@@ -224,7 +224,7 @@ export const CropAdvisorView: React.FC<CropAdvisorViewProps> = ({ onQuickListCro
           </div>
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h2 className="text-2xl font-black text-slate-900 tracking-tight">AI Crop Recommendation Engine</h2>
+              <h2 className="text-2xl font-black text-slate-900 tracking-tight">{L('AI Crop Recommendation Engine')}</h2>
               <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
                 ICAR Certified Guide
               </span>

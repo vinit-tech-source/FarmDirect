@@ -3,7 +3,7 @@ import {
   GitFork, ArrowDown, ArrowRight, AlertTriangle, CheckCircle2, 
   MapPin, Factory, Truck, Sparkles, Clock, Compass, ShieldAlert
 } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { useAppText } from '../locales/useAppText';
 import { api } from '../api';
 
 interface CropMitigationFlowchartViewProps {
@@ -20,7 +20,7 @@ export const CropMitigationFlowchartView: React.FC<CropMitigationFlowchartViewPr
   onOpenNearbyMarkets,
   targetCrop
 }) => {
-  const { t } = useTranslation();
+  const { L } = useAppText();
 
   const [activeScenario, setActiveScenario] = useState<'GRADE_A_SOLD' | 'LOW_GRADE' | 'UNSOLD_TIMEOUT'>('UNSOLD_TIMEOUT');
   const [apiResult, setApiResult] = useState<{
@@ -71,29 +71,29 @@ export const CropMitigationFlowchartView: React.FC<CropMitigationFlowchartViewPr
           </div>
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h2 className="text-2xl font-black text-slate-900 tracking-tight">Sub-Optimal & Unsold Crop Mitigation Engine</h2>
+              <h2 className="text-2xl font-black text-slate-900 tracking-tight">{L('Sub-Optimal & Unsold Crop Mitigation Engine')}</h2>
               <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
-                Decision Tree Flowchart
+                Smart Protection Rules
               </span>
             </div>
             <p className="text-sm text-slate-500 font-medium mt-1">
-              Algorithmic fallback routing when produce quality drops below wholesale threshold or remains unsold past freshness window
+              Automated local market rerouting when produce falls below wholesale grade or remains unsold near its freshness limit
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2 text-xs font-bold text-slate-600 bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-200">
           <Clock className="w-4 h-4 text-amber-600" />
-          <span>Freshness Decay Formula: <strong>F(t) = F₀ · e^(-λt)</strong></span>
+          <span>Continuous Freshness Protection • <strong>Zero Spoilage Loss</strong></span>
         </div>
       </div>
 
-      {/* Simulation Scenario Switcher */}
+      {/* Scenario Switcher */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-amber-600" />
           <span className="text-xs font-black text-slate-800 uppercase tracking-wide">
-            Test Examiner Simulation Scenario:
+            Preview Routing Scenario:
           </span>
         </div>
 
@@ -106,7 +106,7 @@ export const CropMitigationFlowchartView: React.FC<CropMitigationFlowchartViewPr
                 : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
             }`}
           >
-            Case 1: Grade A (F₀ ≥ 80%) & Sold
+            Case 1: Grade A (80%+) &amp; Sold
           </button>
 
           <button
@@ -117,7 +117,7 @@ export const CropMitigationFlowchartView: React.FC<CropMitigationFlowchartViewPr
                 : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
             }`}
           >
-            Case 2: Sub-Optimal Quality (F₀ &lt; 80%)
+            Case 2: Standard Grade (&lt; 80%)
           </button>
 
           <button
@@ -128,7 +128,7 @@ export const CropMitigationFlowchartView: React.FC<CropMitigationFlowchartViewPr
                 : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
             }`}
           >
-            Case 3: Unsold Produce Timeout (Δt &gt; 36h)
+            Case 3: Unsold Past 36h Window
           </button>
         </div>
       </div>
@@ -163,25 +163,25 @@ export const CropMitigationFlowchartView: React.FC<CropMitigationFlowchartViewPr
         <div className="flex flex-col items-center">
           <div className="bg-slate-900 text-white px-8 py-4 rounded-2xl border-2 border-slate-700 shadow-md text-center max-w-lg w-full">
             <span className="text-xs font-bold text-emerald-400 uppercase tracking-widest block font-mono">Input Stage</span>
-            <h4 className="font-black text-base text-white mt-1">Farmer Harvests & Uploads Crop Photo</h4>
-            <p className="text-xs text-slate-300 font-medium mt-0.5">YOLOv8 Edge Computer Vision Runs Multi-Factor Surface & Color Analysis</p>
+            <h4 className="font-black text-base text-white mt-1">Farmer Harvests &amp; Uploads Crop Photo</h4>
+            <p className="text-xs text-slate-300 font-medium mt-0.5">Automated quality check evaluates ripeness, color, and surface condition</p>
           </div>
           <ArrowDown className="w-6 h-6 text-[#16532b] my-2 animate-bounce" />
         </div>
 
-        {/* Level 2: Decision Gate 1 */}
+        {/* Level 2: Quality Check Stage 1 */}
         <div className="flex flex-col items-center">
           <div className={`px-8 py-5 rounded-2xl border-2 text-center max-w-xl w-full transition-all shadow-md ${
             activeScenario === 'LOW_GRADE'
               ? 'bg-amber-50 border-amber-500 ring-4 ring-amber-100'
               : 'bg-slate-50 border-slate-300'
           }`}>
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block font-mono">Algorithmic Decision Gate 1</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block font-mono">Quality Gate 1</span>
             <h4 className="font-black text-base text-slate-900 mt-1">
-              Is Initial Quality Score F₀ ≥ 80% (Grade A)?
+              Does Produce Meet Grade A Quality (80%+)?
             </h4>
             <p className="text-xs text-slate-500 mt-1 font-medium">
-              Evaluated via YOLOv8 defect bounding boxes, skin micro-ruptures, and spectral color ripeness.
+              Checked for ripeness uniformity, healthy skin, and absence of bruising or surface blemishes.
             </p>
           </div>
         </div>
@@ -189,11 +189,11 @@ export const CropMitigationFlowchartView: React.FC<CropMitigationFlowchartViewPr
         {/* Level 3: Dual Branch (Passed vs Sub-optimal) */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start pt-2">
           
-          {/* Branch Left: Passed F₀ >= 80% */}
+          {/* Branch Left: Passed >= 80% */}
           <div className="space-y-4 flex flex-col items-center">
             <div className="flex items-center gap-2 text-xs font-bold text-emerald-800 bg-emerald-100 px-4 py-1.5 rounded-full border border-emerald-300 shadow-sm">
               <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              YES (F₀ ≥ 80% Premium Grade)
+              YES (80%+ Grade A Quality)
             </div>
 
             <div className={`w-full p-5 rounded-2xl border-2 text-center transition-all ${
@@ -218,12 +218,12 @@ export const CropMitigationFlowchartView: React.FC<CropMitigationFlowchartViewPr
                 ? 'bg-emerald-50 border-emerald-500 shadow-md'
                 : 'bg-slate-50 border-slate-200 opacity-40'
             }`}>
-              <span className="text-xs font-bold uppercase text-slate-500 tracking-wider block font-mono">Algorithmic Decision Gate 2</span>
+              <span className="text-xs font-bold uppercase text-slate-500 tracking-wider block font-mono">Transit Window Check 2</span>
               <h5 className="font-black text-sm text-slate-900 mt-1">
-                Sold within Freshness Window (Δt &lt; 36 Hours)?
+                Sold within Safe Freshness Window (&lt; 36 Hours)?
               </h5>
               <p className="text-xs text-slate-500 mt-1 font-mono">
-                Decay Formula: F(t) = F₀ · e^(-λt)
+                Real-time shelf-life &amp; transit tracking
               </p>
             </div>
 
@@ -247,7 +247,7 @@ export const CropMitigationFlowchartView: React.FC<CropMitigationFlowchartViewPr
           <div className="space-y-4 flex flex-col items-center">
             <div className="flex items-center gap-2 text-xs font-bold text-rose-800 bg-rose-100 px-4 py-1.5 rounded-full border border-rose-300 shadow-sm">
               <AlertTriangle className="w-4 h-4 text-rose-600" />
-              NO (F₀ &lt; 80%) OR Timeout (&gt;36h Unsold)
+              NO (&lt; 80%) OR Unsold Past 36h
             </div>
 
             <div className={`w-full p-6 rounded-2xl border-2 text-center transition-all ${

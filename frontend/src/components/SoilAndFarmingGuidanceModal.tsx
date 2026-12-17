@@ -155,7 +155,7 @@ export const SoilAndFarmingGuidanceModal: React.FC<SoilAndFarmingGuidanceModalPr
                   <span className="text-xs font-black font-mono uppercase text-rose-300 bg-rose-950/80 px-2.5 py-1 rounded border border-rose-800/50 block w-fit">Stage 4 (60+ Days)</span>
                   <h5 className="font-extrabold text-sm text-white">Harvest & FarmDirect Packing</h5>
                   <p className="text-xs text-slate-300 leading-relaxed font-medium">
-                    Pick fruit at color-break / turning stage for distant transit (Vashi APMC). Upload photo to FarmDirect AI Grading for instant F₀ scoring.
+                    Pick fruit at color-break / turning stage for distant transit (Vashi APMC). Upload photo to FarmDirect AI Grading for instant quality scoring.
                   </p>
                 </div>
               </div>
